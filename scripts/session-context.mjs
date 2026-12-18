@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// SessionStart hook: injects the handoff section ("현재 상태") and an architecture-review reminder.
+// SessionStart hook: injects the handoff section ("현재 상태"), an architecture-review reminder
+// and a reminder when the plugin's security checklist is due for its periodic update.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { loadConfig, projectRoot } from './lib.mjs';
 
@@ -46,6 +48,16 @@ try {
     parts.push(`[아키텍처 점검] ${cfg.archDoc}에 last-arch-review 표시가 없다. 첫 점검 전이면 arch-review 스킬로 기준선을 만든다.`);
   }
 } catch { /* not a git repo or unknown sha: skip */ }
+
+// 3. Security checklist age: the checklist ships with the plugin and dates itself.
+try {
+  const checklist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'security-checklist', 'SKILL.md');
+  const m = fs.readFileSync(checklist, 'utf8').match(/<!--\s*checklist-reviewed:\s*(\d{4}-\d{2}-\d{2})/);
+  const days = m ? Math.floor((Date.now() - Date.parse(m[1])) / 86400000) : Infinity;
+  if (days > cfg.securityChecklistMaxAgeDays) {
+    parts.push(`[보안 체크리스트] solo-dev-process의 security-checklist가 ${m ? m[1] + '에 마지막으로 갱신돼 ' + days + '일 지났다' : '갱신일 표시가 없다'}(기준 ${cfg.securityChecklistMaxAgeDays}일). 소유자에게 알리고, 플러그인 저장소에서 security-checklist 스킬의 "체크리스트 갱신" 절차를 실행하자고 제안한다.`);
+  }
+} catch { /* checklist missing: skip */ }
 
 process.stdout.write(JSON.stringify({
   hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: parts.join('\n\n') },

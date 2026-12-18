@@ -20,6 +20,7 @@ description: solo-dev-process를 쓰는 저장소의 공통 개발 프로세스.
 | `review_rounds` | 숫자(기본 3) | 리뷰 루프 최대 라운드 |
 | `release` | 설명 | 릴리스 방식(예: EAS, `release` 브랜치 + annotated 태그). 릴리스는 항상 요청받을 때만 |
 | `dep_check` | `eslint` / `dependency-cruiser` / `n/a` | 의존 방향 검사 도구 (§11) |
+| `sec_scan_cmd` | 명령 또는 `n/a` | 정기 보안 점검에서 돌리는 의존성·비밀값 스캔(예: `npm audit --audit-level=high`) (§14) |
 | `arch_review_every` | 숫자(기본 8) | 마지막 아키텍처 점검 뒤 머지된 PR 수가 이만큼이면 점검 |
 | `docs_lang` | 예: 문서 한국어, 코드·주석·커밋 영어 | 문서 언어 |
 
@@ -37,6 +38,7 @@ description: solo-dev-process를 쓰는 저장소의 공통 개발 프로세스.
 | 기록·인계 | `docs/milestones.md` | 맨 위 "현재 상태와 다음 작업" 절 + 작업 단위별 결정·배운 점·남은 일 |
 | 냄새 | `docs/smells.md` | 범위 밖에서 발견한 구조 문제와 재발견 횟수 |
 | 리뷰 기준 | `REVIEW.md` | 리뷰 패스, 심각도, 신뢰도, 상한 |
+| 보안 | `docs/security.md` | 해당 영역, 신뢰 경계·비밀값 위치, 민감 영역, 고유 항목, 받아들인 위험. 공통 기준은 `security-checklist` 스킬 |
 
 같은 실수를 두 번 하면 `AGENTS.md`의 "Things Claude gets wrong"에 한 줄 추가한다. 긴 설명은 `docs/`로 보내고 경로만 적는다.
 
@@ -100,7 +102,7 @@ description: solo-dev-process를 쓰는 저장소의 공통 개발 프로세스.
 
 ## 8. 리뷰 루프
 
-- 구현자는 자기 작업을 리뷰하지 않는다. `reviewer` 서브에이전트(Opus, 이 대화의 맥락 없음, fork 아님)가 PR diff를 intent·spec·plan과 `REVIEW.md` 기준으로 본다. 문서만 바뀐 PR은 리뷰를 건너뛴다.
+- 구현자는 자기 작업을 리뷰하지 않는다. `reviewer` 서브에이전트(Opus, 이 대화의 맥락 없음, fork 아님)가 PR diff를 intent·spec·plan과 `REVIEW.md` 기준으로 본다. 문서만 바뀐 PR은 리뷰를 건너뛴다. 단 보호 경로(§10)가 바뀐 PR은 리뷰한다.
 - 결과는 PR 코멘트로 남긴다: 판정, 지적과 근거, 고친 커밋. 커밋 해시는 rebase 뒤의 것인지 확인한다.
 - 고칠 수 있는 지적 → 메인이 수정 계획으로 바꿈 → **새** implementer가 고침 → **새** reviewer가 재리뷰. 최대 `review_rounds` 라운드, 그 뒤에도 남으면 멈추고 소유자에게 묻는다.
 - 제품·카피·디자인·법적 판단이 필요한 지적은 루프에 넣지 않고 바로 소유자에게.
@@ -122,6 +124,8 @@ description: solo-dev-process를 쓰는 저장소의 공통 개발 프로세스.
 - 새 런타임 의존성 추가(프로젝트 `AGENTS.md`가 따로 정하지 않은 경우)
 - 실기기 확인이 필요한 항목은 "실기기 확인 필요"로 표시하고 다음 작업으로 넘어간다.
 - 머지는 소유자가 한다. 예외: 아키텍처 점검(arch-review)에서 나온 REF 중 `scripts/docs-only.mjs`가 통과하는 문서 전용 PR은 자동 머지.
+- **보호 경로**는 문서라도 자동 머지하지 않는다: 에이전트 지침(`AGENTS.md`, `CLAUDE.md`), 리뷰 기준(`REVIEW.md`), 보안 문서(`docs/security.md`), `.claude/**`, `.github/**`, 그리고 `.claude/solo-dev.json`의 `protectedPaths`(기본값에 더해지고 기본값을 뺄 수는 없다). 이 파일들이 바뀌면 프로세스 자체가 약해질 수 있어서다.
+- 보안 점검에서 나온 비밀값 폐기·재발급, 되돌리기 어려운 보안 수정, 사용자에게 보이는 인증 흐름 변경(§14).
 
 ## 11. 의존 방향 검사
 
@@ -138,4 +142,12 @@ description: solo-dev-process를 쓰는 저장소의 공통 개발 프로세스.
 
 ## 13. 아키텍처 점검
 
-SessionStart 훅이 점검 시기를 알려 주면, 또는 마일스톤이 닫히면, 진행 중인 작업 단위를 끝낸 뒤 arch-review 스킬을 실행한다. 기간(월 1회 등)으로는 점검하지 않는다.
+SessionStart 훅이 점검 시기를 알려 주면, 또는 마일스톤이 닫히면, 진행 중인 작업 단위를 끝낸 뒤 arch-review 스킬을 실행한다. 기간(월 1회 등)으로는 점검하지 않는다. 이 점검에는 보안 점검(§14)이 함께 들어 있다.
+
+## 14. 보안
+
+- **PR마다:** reviewer가 패스 2에서 `security-checklist`의 해당 항목을 대조한다. 비밀값 유출과 악용 가능한 취약점은 blocker.
+- **정기:** arch-review가 구조 점검과 함께 보안 점검을 한다. 의존성 스캔(`sec_scan_cmd`)만이 아니라 코드 로직(암호, 정보 노출, 인증·세션, 권한, 주입, 트랜잭션 무결성, 예외 처리, 로그)을 본다. 결과는 FIX로 처리한다.
+- **설계 때:** 인증·권한·결제·개인정보·외부 입력을 다루는 FEAT은 plan의 동작·제약(§5의 3, 5)에 해당 체크리스트 항목 ID를 적는다.
+- **체크리스트 갱신:** 공통 체크리스트는 플러그인에 있고 날짜가 붙어 있다. 180일이 지나면 SessionStart 훅이 알리고, 플러그인 저장소에서 `security-checklist` 스킬의 "체크리스트 갱신" 절차로 최신 기준(OWASP, NIST 등)에 맞춘다. 갱신 뒤 각 프로젝트의 다음 정기 점검은 전체 점검이 된다.
+- **공개 저장소:** 고치기 전 취약점의 세부는 backlog·PR·milestones·이슈에 쓰지 않는다.

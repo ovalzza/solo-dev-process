@@ -10,6 +10,7 @@
 - **구현 에이전트가 설계 결정을 멋대로 내린다** → 설계를 "decision-complete"하게 넘기고, 설계에 없는 결정은 멈추고 보고하게 한다.
 - **자기 코드를 자기가 리뷰한다** → 구현 맥락이 없는 별도 리뷰어가 3패스로 본다.
 - **구조가 조금씩 무너진다** → 의존 방향을 lint로 막고, PR 수 기준으로 아키텍처를 점검해 리팩터링(REF)을 자동으로 올린다.
+- **보안 구멍이 기능 사이에 쌓인다** → PR마다, 그리고 정기 점검마다 코드 로직을 날짜가 붙은 보안 체크리스트와 대조하고, 체크리스트 자체도 주기적으로 최신 기준에 맞춘다.
 - **소유자가 모든 단계를 승인하느라 병목이 된다** → 사람에게 묻는 범위를 되돌리기 어려운 결정과 경계 변경으로 좁힌다.
 
 ## 프로세스 한눈에
@@ -34,7 +35,8 @@ PR ───────── check-intent 로 plan 범위와 diff 대조
    │
 머지 ─────── 소유자 (squash) → finish-branch 로 정리 → handoff 로 인계 절 갱신
    │
-PR 8개마다 ─ arch-review: 점검 → "지금 REF" 자동 착수 (문서만 바뀌면 자동 머지)
+PR 8개마다 ─ arch-review: 구조 점검 → "지금 REF" 자동 착수 (문서만 바뀌면 자동 머지)
+             + 보안 점검: 로직·의존성 → critical·high는 즉시 보고, 보안 FIX 착수
 ```
 
 ### 작업 종류
@@ -63,7 +65,7 @@ PR 8개마다 ─ arch-review: 점검 → "지금 REF" 자동 착수 (문서만 
 
 ### 리뷰
 
-- 패스 1 스펙 준수 → 패스 2 품질 → 패스 3 구조. 지적마다 심각도(blocker/major/minor/nit)와 신뢰도(0~100).
+- 패스 1 스펙 준수 → 패스 2 품질·보안 → 패스 3 구조. 지적마다 심각도(blocker/major/minor/nit)와 신뢰도(0~100). 보안 지적에는 체크리스트 항목 ID.
 - 신뢰도 80 미만은 참고로만 두고 루프를 돌리지 않는다. nit은 PR당 5개까지.
 - 제품·카피·디자인·법적 판단이 필요한 지적은 바로 소유자에게.
 - 범위 밖 구조 문제는 `SMELLS:`로 보고하고 `docs/smells.md`에 재발견 횟수와 함께 쌓는다.
@@ -76,6 +78,17 @@ PR 8개마다 ─ arch-review: 점검 → "지금 REF" 자동 착수 (문서만 
 
 마일스톤 종료 또는 마지막 점검 뒤 머지된 PR 8개 중 먼저 오는 쪽에 점검한다(기간 기준은 쓰지 않는다). 판정된 "지금 REF"는 승인 없이 착수해 PR까지 가고, `scripts/docs-only.mjs`가 문서 전용으로 판정한 PR만 자동 머지한다. 경계·공개 인터페이스를 바꿔야 하면 멈추고 묻는다.
 
+에이전트 지침·리뷰 기준·보안 문서·`.claude/`·`.github/`(보호 경로)는 문서라도 자동 머지하지 않고, 바뀌면 리뷰한다.
+
+### 보안 점검
+
+`skills/security-checklist/`의 체크리스트(비밀값, 암호, 인증·세션, 권한, API 노출, 주입, DB 트랜잭션 무결성, 예외 처리, 로그, 공급망, 모바일, LLM)를 기준으로 한다.
+
+- **PR마다** reviewer가 diff에 해당하는 항목을 대조한다.
+- **정기 점검**(아키텍처 점검과 같은 시기)에서 별도 점검자가 코드 로직과 의존성 스캔을 본다. critical·high는 바로 소유자에게 알리고 FIX로 착수한다. 비밀값 재발급, 되돌리기 어려운 수정, 인증 흐름 변경은 묻는다.
+- **체크리스트 갱신**: 체크리스트에 갱신일이 있고, 180일이 지나면 세션 시작 때 알린다. 플러그인 저장소에서 출처(OWASP Top 10, API Security Top 10, LLM Top 10, ASVS, NIST SP 800-63B, MASVS)의 최신 판을 확인해 고친다. 갱신 뒤 각 프로젝트의 다음 정기 점검은 전체 점검이 된다.
+- 프로젝트별 범위·신뢰 경계·민감 영역·받아들인 위험은 저장소의 `docs/security.md`.
+
 결정 이유는 [`docs/decisions.md`](docs/decisions.md)에 있다.
 
 ## 구성
@@ -86,13 +99,14 @@ PR 8개마다 ─ arch-review: 점검 → "지금 REF" 자동 착수 (문서만 
 | `skills/write-intent/` | 스킬 | intent·spec·plan 쓰기와 템플릿 |
 | `skills/handoff/` | 스킬 | 인계 절("현재 상태와 다음 작업") 갱신 |
 | `skills/finish-branch/` | 스킬 | 머지 후 정리, 아키텍처 점검 문서 REF 자동 머지 판단 |
-| `skills/arch-review/` | 스킬 | 아키텍처 점검, REF 판정, 자동 착수 |
+| `skills/arch-review/` | 스킬 | 아키텍처·보안 정기 점검, REF·보안 FIX 판정, 자동 착수 |
+| `skills/security-checklist/` | 스킬 | 보안 체크리스트, 정기 보안 점검 절차, 체크리스트 갱신 절차 |
 | `agents/implementer.md` | 서브에이전트 | Sonnet 구현자 |
 | `agents/reviewer.md` | 서브에이전트 | Opus 독립 리뷰어(3패스, 신뢰도), 아키텍처 점검자 |
 | `agents/explorer.md` | 서브에이전트 | 읽기 전용 코드 탐색 |
 | `commands/check-intent.md` | 명령 | `/solo-dev-process:check-intent` — intent·spec·plan·diff 대조 |
-| `hooks/hooks.json` + `scripts/session-context.mjs` | 훅 | 세션 시작·재개·압축 뒤 인계 절 주입, 아키텍처 점검 시기 알림 |
-| `scripts/docs-only.mjs` | 스크립트 | diff가 문서만인지 판정(자동 머지 조건) |
+| `hooks/hooks.json` + `scripts/session-context.mjs` | 훅 | 세션 시작·재개·압축 뒤 인계 절 주입, 아키텍처 점검 시기 알림, 보안 체크리스트 갱신 기한 알림 |
+| `scripts/docs-only.mjs` | 스크립트 | diff가 문서만이고 보호 경로를 건드리지 않는지 판정(자동 머지 조건) |
 | `scaffold/` | 뼈대 | 저장소마다 한 번 복사하는 파일 |
 
 훅과 스크립트는 저장소에 `.claude/solo-dev.json`이 있을 때만 동작한다. 플러그인을 전역으로 켜 둬도 다른 저장소에는 영향이 없다. 외부 네트워크에 접속하지 않는다. 훅은 Node.js가 필요하다.
@@ -123,12 +137,14 @@ Claude Code에서:
 
 1. `scaffold/`의 파일을 저장소 루트에 복사한다(이미 있는 파일은 합친다).
    - `CLAUDE.md`(`@AGENTS.md` 한 줄), `AGENTS.md.tmpl` → `AGENTS.md`, `REVIEW.md`
-   - `docs/backlog.md`, `docs/milestones.md`, `docs/smells.md`, `docs/architecture.md`
+   - `docs/backlog.md`, `docs/milestones.md`, `docs/smells.md`, `docs/architecture.md`, `docs/security.md`
    - `.claude/solo-dev.json`(경로가 다르면 고친다. 예: `"handoffFile": "docs/Milestones.md"`)
 2. `AGENTS.md`의 프로세스 설정 표를 채우고, 기존 지침에서 공통 프로세스와 겹치는 부분을 지운다. 프로젝트 고유 규칙만 남긴다.
 3. `dep_check`가 `eslint`면 폴더별 `no-restricted-imports` 규칙을 넣고 `docs/architecture.md`의 모듈 표와 맞춘다. 폴더 index import(`../module`)도 막히는지 확인한다.
 4. `docs/architecture.md`의 `last-arch-review` 표시를 현재 `main` sha로 채운다(첫 점검을 바로 할 거면 arch-review 스킬로).
-5. `.gitignore`에 `.claude/worktrees/`를 넣는다.
+5. `docs/security.md`의 해당 영역, 신뢰 경계·비밀값 위치, 민감 영역, 공개 여부를 채운다. 첫 정기 점검이 전체 보안 점검이 된다.
+6. GitHub 저장소 설정에서 secret scanning·push protection과 Dependabot 알림을 켠다.
+7. `.gitignore`에 `.claude/worktrees/`를 넣는다.
 
 ### 프로세스 설정 (`AGENTS.md`)
 
@@ -141,6 +157,7 @@ Claude Code에서:
 | `review_rounds` | 숫자(기본 3) | 리뷰 루프 최대 라운드 |
 | `release` | 설명 | 릴리스 방식. 항상 요청 시에만 |
 | `dep_check` | `eslint` / `dependency-cruiser` / `n/a` | 의존 방향 검사 도구 |
+| `sec_scan_cmd` | 명령 / `n/a` | 정기 보안 점검의 의존성·비밀값 스캔 |
 | `arch_review_every` | 숫자(기본 8) | 점검 주기(머지된 PR 수) |
 | `docs_lang` | 설명 | 문서·코드·커밋 언어 |
 
@@ -155,7 +172,7 @@ Claude Code에서:
 ## 개발
 
 - 형식 확인: `claude plugin validate .`
-- 동작 확인: `scaffold/`를 복사한 임시 git 저장소에서 `claude --plugin-dir <이 폴더>`로 열고, 스킬 5개·에이전트 3개·명령 1개가 뜨는지, 세션 시작 때 인계 절이 들어오는지 본다.
+- 동작 확인: `scaffold/`를 복사한 임시 git 저장소에서 `claude --plugin-dir <이 폴더>`로 열고, 스킬 6개·에이전트 3개·명령 1개가 뜨는지, 세션 시작 때 인계 절이 들어오는지 본다.
 - 앞으로 검토할 것: [`docs/roadmap.md`](docs/roadmap.md)
 
 ## 참고한 곳

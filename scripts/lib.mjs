@@ -9,6 +9,14 @@ export const DEFAULTS = {
   archReviewEvery: 8,
   mainBranch: 'main',
   docsPaths: ['docs/**', 'intent/**', '**/*.md'],
+  // Agent instructions, review/security criteria and tool settings. A change here can
+  // weaken the process itself, so it never counts as docs-only, whatever docsPaths says.
+  // A project can add paths (protectedPaths) but cannot remove these.
+  protectedPaths: [
+    '**/AGENTS.md', '**/CLAUDE.md', '**/CLAUDE.local.md', '**/REVIEW.md',
+    'docs/security.md', '.claude/**', '.github/**',
+  ],
+  securityChecklistMaxAgeDays: 180,
 };
 
 export function projectRoot(input = {}) {
@@ -21,7 +29,12 @@ export function loadConfig(root) {
   const file = path.join(root, '.claude', 'solo-dev.json');
   if (!fs.existsSync(file)) return null;
   try {
-    return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
+    const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return {
+      ...DEFAULTS,
+      ...cfg,
+      protectedPaths: [...DEFAULTS.protectedPaths, ...(cfg.protectedPaths || [])],
+    };
   } catch (e) {
     return { ...DEFAULTS, _error: `.claude/solo-dev.json을 읽지 못함: ${e.message}` };
   }

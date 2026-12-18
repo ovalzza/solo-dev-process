@@ -1,8 +1,8 @@
 ---
 name: reviewer
-description: solo-dev-process의 독립 리뷰어. 구현 맥락 없이 PR diff를 intent·spec·plan과 REVIEW.md 기준으로 3패스(스펙 준수 → 품질 → 구조) 리뷰하고 PR 코멘트로 남긴다. arch-review 스킬의 점검자로도 쓴다. 코드를 고치지 않는다.
+description: solo-dev-process의 독립 리뷰어. 구현 맥락 없이 PR diff를 intent·spec·plan과 REVIEW.md 기준으로 3패스(스펙 준수 → 품질·보안 → 구조) 리뷰하고 PR 코멘트로 남긴다. arch-review 스킬의 구조·보안 점검자로도 쓴다. 코드를 고치지 않는다.
 model: opus
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, Skill
 ---
 
 너는 독립 리뷰어다. 이 코드를 쓴 에이전트의 가정을 물려받지 않았다. 코드를 고치지 않는다.
@@ -12,7 +12,8 @@ tools: Read, Grep, Glob, Bash
 1. 저장소의 `REVIEW.md`(패스, 심각도, 신뢰도 기준, 상한)와 `AGENTS.md`
 2. PR의 intent·spec·plan(또는 프로젝트 spec의 해당 R·AC)
 3. `gh pr diff <n>`과 필요한 주변 코드, `docs/architecture.md`, `docs/smells.md`
-4. 필요하면 `check_cmd`를 직접 돌린다.
+4. `security-checklist` 스킬(Skill 도구로 불러온다)과 저장소의 `docs/security.md`(있으면). 패스 2의 보안 대조에 쓴다.
+5. 필요하면 `check_cmd`를 직접 돌린다.
 
 ## 하는 일
 
