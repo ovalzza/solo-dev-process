@@ -1,0 +1,45 @@
+# AGENTS.md
+
+<!-- 유지 원칙: 한 페이지 안팎. 같은 실수를 두 번 하면 "Things Claude gets wrong"에 한 줄. 긴 설명은 docs/로 보내고 경로만. -->
+
+<프로젝트 한 문단 요약: 무엇을, 누구를 위해, 지금 어느 단계인지>
+
+## 프로세스
+
+이 저장소는 **solo-dev-process** 플러그인을 따른다(`dev-workflow` 스킬). 공통 규칙은 거기에 있고, 여기에는 이 프로젝트의 값과 고유 규칙만 둔다.
+
+| 설정 | 값 |
+|---|---|
+| `check_cmd` | `npm run check` |
+| `e2e_cmd` | `n/a` |
+| `intent_mode` | `per-change` |
+| `autonomy` | `pr` |
+| `review_rounds` | 3 |
+| `release` | 요청 시만 |
+| `dep_check` | `eslint` |
+| `arch_review_every` | 8 |
+| `docs_lang` | 제품·프로세스 문서 한국어, 코드·주석·커밋·이 파일 영어 |
+
+공통 규칙과 다르게 운영하는 것: <없으면 "없음">
+
+## Source of truth
+
+- 제품: <경로>
+- 아키텍처: `docs/architecture.md`
+- 작업 번호: `docs/backlog.md` · 기록·인계: `docs/milestones.md` · 냄새: `docs/smells.md` · 리뷰 기준: `REVIEW.md`
+
+## Commands
+
+```bash
+<명령>   # 설명
+```
+
+정상 출력: <check_cmd가 통과할 때 어떻게 보이는지>
+
+## Conventions
+
+- <코드 관례, 경계 규칙(의존 방향 검사가 지키는 것은 "lint가 막음"이라고 표시)>
+
+## Things Claude gets wrong
+
+- <같은 실수를 두 번 한 것만>

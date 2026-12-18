@@ -1,0 +1,8 @@
+{
+  "handoffFile": "docs/milestones.md",
+  "handoffHeading": "현재 상태",
+  "archDoc": "docs/architecture.md",
+  "archReviewEvery": 8,
+  "mainBranch": "main",
+  "docsPaths": ["docs/**", "intent/**", "**/*.md"]
+}

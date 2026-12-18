@@ -1,0 +1,15 @@
+{
+  "name": "ovalzza",
+  "owner": {
+    "name": "Junseok Oh",
+    "email": "jun.oh@ovalzza.com"
+  },
+  "description": "solo-dev-process: 1인 소유자 + 에이전트 개발 프로세스 플러그인",
+  "plugins": [
+    {
+      "name": "solo-dev-process",
+      "source": "./",
+      "description": "1인(소유자=유일한 승인자) + 에이전트 개발 프로세스"
+    }
+  ]
+}
