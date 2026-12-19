@@ -89,6 +89,10 @@ PR 8개마다 ─ arch-review: 구조 점검 → "지금 REF" 자동 착수 (문
 - **체크리스트 갱신**: 체크리스트에 갱신일이 있고, 180일이 지나면 세션 시작 때 알린다. 플러그인 저장소에서 출처(OWASP Top 10, API Security Top 10, LLM Top 10, ASVS, NIST SP 800-63B, MASVS)의 최신 판을 확인해 고친다. 갱신 뒤 각 프로젝트의 다음 정기 점검은 전체 점검이 된다.
 - 프로젝트별 범위·신뢰 경계·민감 영역·받아들인 위험은 저장소의 `docs/security.md`.
 
+### 의존성
+
+새로 들이거나 올리는 라이브러리 버전은 공개된 지 30일(`dep_min_age_days`) 이상이어야 한다. 구버전에 영향 있는 취약점이 있거나, 작업을 막는 버그가 새 버전에서만 고쳐졌거나, 플랫폼이 요구할 때만 예외로 쓰고, 정확한 버전 고정·릴리스 diff 확인·PR 기록을 남긴다. 설치 전에 패키지가 의도한 그것인지(에이전트가 지어낸 이름이 아닌지)도 확인한다. 간접 의존성은 패키지 매니저의 최소 공개 경과일 설정으로 막는다.
+
 결정 이유는 [`docs/decisions.md`](docs/decisions.md)에 있다.
 
 ## 구성
@@ -143,8 +147,9 @@ Claude Code에서:
 3. `dep_check`가 `eslint`면 폴더별 `no-restricted-imports` 규칙을 넣고 `docs/architecture.md`의 모듈 표와 맞춘다. 폴더 index import(`../module`)도 막히는지 확인한다.
 4. `docs/architecture.md`의 `last-arch-review` 표시를 현재 `main` sha로 채운다(첫 점검을 바로 할 거면 arch-review 스킬로).
 5. `docs/security.md`의 해당 영역, 신뢰 경계·비밀값 위치, 민감 영역, 공개 여부를 채운다. 첫 정기 점검이 전체 보안 점검이 된다.
-6. GitHub 저장소 설정에서 secret scanning·push protection과 Dependabot 알림을 켠다.
-7. `.gitignore`에 `.claude/worktrees/`를 넣는다.
+6. GitHub 저장소 설정에서 Dependabot 알림을 켠다. 공개 저장소면 secret scanning·push protection도 켠다(개인 계정의 비공개 저장소에서는 쓸 수 없다).
+7. 패키지 매니저에 최소 공개 경과일을 설정한다: npm 11.10 이상은 `.npmrc`에 `min-release-age=30`, pnpm은 `minimumReleaseAge: 43200`(분).
+8. `.gitignore`에 `.claude/worktrees/`를 넣는다.
 
 ### 프로세스 설정 (`AGENTS.md`)
 
@@ -157,6 +162,7 @@ Claude Code에서:
 | `review_rounds` | 숫자(기본 3) | 리뷰 루프 최대 라운드 |
 | `release` | 설명 | 릴리스 방식. 항상 요청 시에만 |
 | `dep_check` | `eslint` / `dependency-cruiser` / `n/a` | 의존 방향 검사 도구 |
+| `dep_min_age_days` | 숫자(기본 30) | 새로 들이거나 올리는 의존성 버전의 최소 공개 경과 일수 |
 | `sec_scan_cmd` | 명령 / `n/a` | 정기 보안 점검의 의존성·비밀값 스캔 |
 | `arch_review_every` | 숫자(기본 8) | 점검 주기(머지된 PR 수) |
 | `docs_lang` | 설명 | 문서·코드·커밋 언어 |

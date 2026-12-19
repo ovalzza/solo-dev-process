@@ -1,7 +1,7 @@
 {
   "name": "solo-dev-process",
   "displayName": "Solo Dev Process",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "사람 한 명(소유자이자 유일한 승인자)과 에이전트로 운영하는 소~중형 프로젝트의 개발 프로세스. intent→spec→plan, Opus 설계·Sonnet 구현·독립 Opus 리뷰, FEAT/FIX/REF, 인계, 아키텍처·보안 점검.",
   "author": {
     "name": "Junseok Oh",
