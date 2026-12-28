@@ -107,7 +107,7 @@ npm update --package-lock-only --min-release-age <dep_min_age_days>
 
 - 취약점을 고쳤는지는 심각도와 상관없이 `npm audit --json`의 취약점 목록으로 비교한다.
 - **소유자가 머지하지 않고 닫은 PR**(교체로 닫은 것은 제외)은 거절로 본다. 직접 요청하면 적용하지 않는다.
-  - 거절한 취약점은 **그 PR이 고치던 것이고, PR을 닫기 전에 공개된 것**만이다. 권고의 `published_at`(`gh api /advisories/<GHSA>`)과 PR의 `closed_at`을 비교한다. 확인할 수 없으면 새 취약점으로 본다.
+  - 거절한 취약점은 **그 PR이 고치던 것이고, PR을 닫기 전에 공개된 것**만이다. 권고의 `github_reviewed_at`(`npm audit`에 나오기 시작한 때에 가깝다. `published_at`은 훨씬 이를 수 있다. `gh api /advisories/<GHSA>`)과 PR의 `closed_at`을 비교한다. 확인할 수 없으면 새 취약점으로 본다.
   - 그 PR의 "의존성 예외:" 줄에 있던 패키지·버전은 30일을 채울 때까지 다시 넣지 않는다. 거절하지 않은 닿는 critical·high도 고치면 다시 넣는다.
   - 이번에 고치는 취약점이 모두 거절한 것이면 주간 요일까지 올리지 않는다.
 - **교체**는 새 PR을 올린 뒤 이전 PR에 새 번호를 남기고 닫는 것이다.
