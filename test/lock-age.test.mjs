@@ -143,7 +143,7 @@ const two = {
 test('AC-5 --allow lets through only the named version', (t) => {
   const r = run(t, { ...two, options: ['--allow', 'a@1.0.1'] });
   assertExit(r, 1);
-  assert.equal(row(r, 'a')[5], '예외(승인됨)');
+  assert.equal(row(r, 'a')[5], '예외');
   assert.ok(row(r, 'b')[5].startsWith('30일 미만'));
   assertOutput(r, '바뀐 버전 2개, 거부 1개');
 });

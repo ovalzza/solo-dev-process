@@ -155,7 +155,7 @@ function judge(entries, { minDays, allow }) {
   const known = { published, days: Math.floor(age / DAY) };
   if (!entries.every((e) => matches(e, data.dist))) return { ...known, verdict: '내용 불일치', refused: true };
   if (age >= minDays * DAY) return { ...known, verdict: '통과' };
-  if (allow.has(key)) return { ...known, verdict: '예외(승인됨)' };
+  if (allow.has(key)) return { ...known, verdict: '예외' };
   const eligible = new Date(published + minDays * DAY);
   const since = Number.isNaN(eligible.getTime()) ? '' : ` (${utcDate(eligible)}부터)`;
   return { ...known, verdict: `${minDays}일 미만${since}`, refused: true };
