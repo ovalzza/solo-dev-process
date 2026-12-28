@@ -17,9 +17,9 @@
 - [ ] 이 저장소의 보안 권고 초안 GHSA-cg9r-5963-ccqr을 공개하지 않고 닫기
 - [ ] 원격 브랜치 `fix-1/docs-only-paths` 삭제
 
-## FEAT-1 마무리 (0.4.0 머지 뒤)
+## FEAT-1 마무리 (PR #3·#4 머지 뒤)
 
-- [ ] `v0.4.0` 태그를 만든다(README의 예약 프롬프트가 태그를 가리킨다)
+- [ ] `v0.4.1` 태그를 만든다(README의 예약 프롬프트가 태그를 가리킨다)
 - [ ] 플러그인을 쓰는 프로젝트마다: Dependabot security updates 끄기(알림은 유지), `AGENTS.md`에 `dep_update` 추가, `docs/security.md`에 "의존성 예외" 표 추가, `REVIEW.md`에 의존성 PR 리뷰 범위 추가
 - [ ] 한 프로젝트에 예약 작업을 등록해 "Run now"로 시험한 뒤 나머지에 등록. 클라우드에서 Dependabot 알림을 읽을 수 있는지 함께 확인하고 README의 "확인 필요"를 고친다
 - [ ] EAS Build의 npm 버전과 `npm ci` 동작 확인
@@ -50,4 +50,4 @@ FIX-1 리뷰에서 나왔고 범위 밖으로 남긴 것. 급하지 않다. 위�
 - worktree 시작 시 테스트 기준선 확인
 - 스킬 자동 트리거 테스트(대화만으로 dev-workflow 등이 불리는지)
 - 서브에이전트가 지정 모델(sonnet/opus)로 실제 실행되는지 확인
-- 체크리스트 다음 갱신 때: OWASP LLM Top 10 2026·Agentic Top 10 2026·ASVS 5.0·MASVS 2.1의 항목을 하나씩 대조. RAG를 쓰는 프로젝트가 생기면 데이터 오염·벡터 항목 추가
+- 체크리스트 다음 갱신 때: OWASP LLM Top 10 2026·Agentic Top 10 2026·ASVS 5.0·MASVS 2.1의 항목을 하나씩 대조. RAG를 쓰는 프로젝트가 생기면 데이터 오염·벡터 항목을, 사용자에게 사실을 답하는 LLM 기능이 생기면 오정보 항목을 추가
