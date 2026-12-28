@@ -1,4 +1,36 @@
-# 나중에 검토할 것
+# 남은 작업과 나중에 검토할 것
+
+이 저장소에는 backlog·milestones가 없다. 새로 시작할 때는 이 문서와 `docs/decisions.md`만 보면 된다. 여기서 끝난 항목은 지운다.
+
+## 현재 상태 (2026-12-28)
+
+- `main`은 0.3.1. 진행 중인 작업은 없다.
+- 마지막 작업은 FIX-1(PR #1): `scripts/docs-only.mjs`가 보호 경로 변경을 놓치던 문제를 고치고 테스트를 추가했다. 설계 결정은 PR 본문에 있다. 다음 FIX 번호는 FIX-2.
+- 검증 명령: `node --test && claude plugin validate .`
+- 이 저장소의 버그는 보안 관련이라도 보안 권고·비공개 포크 없이 일반 FIX PR로 처리한다(소유자 결정, 혼자 쓰는 플러그인이라서). 다른 프로젝트에는 `security-checklist`의 공개 범위 규칙을 그대로 쓴다.
+- `gh`와 푸시는 `ovalzza` 계정으로 한다.
+
+## FIX-1 마무리
+
+- [ ] 이 플러그인을 쓰는 프로젝트(확인 당시 3곳, 모두 0.3.0)를 0.3.1로 업데이트. 각 프로젝트 폴더에서 `claude plugin marketplace update ovalzza` 뒤 `claude plugin update solo-dev-process@ovalzza --scope project`
+- [ ] 이 플러그인을 쓰는 프로젝트의 `docs/smells.md`에 open으로 남은 S-6(`docs-only.mjs` 항목)을 resolved로 변경. PR #1에서 고쳤다
+- [ ] 이 저장소의 보안 권고 초안 GHSA-cg9r-5963-ccqr을 공개하지 않고 닫기
+- [ ] 원격 브랜치 `fix-1/docs-only-paths` 삭제
+
+## 후속 FIX 후보
+
+FIX-1 리뷰에서 나왔고 범위 밖으로 남긴 것. 급하지 않다. 위에서부터 권하는 순서다.
+
+| 위치 | 문제 | 고칠 방향 |
+|---|---|---|
+| `scripts/lib.mjs` `loadConfig` | 설정을 PR 브랜치의 작업 트리에서만 읽는다. 오래된 브랜치는 base에 나중에 추가된 `protectedPaths`를 모른 채 통과한다(재현함) | base 쪽 설정의 `protectedPaths`도 합쳐서 판정 |
+| `scripts/lib.mjs` `globToRegExp` | `public`, `public/`, `/public/**`, `./public/**`는 아무것도 보호하지 않는데 경고가 없다(재현함) | 정규화하거나 설정 오류로 거부 |
+| `skills/finish-branch/SKILL.md` B | `docs-only.mjs`는 로컬 HEAD를 판정하는데 머지는 PR head로 한다. 둘이 같은지 확인하지 않는다(문서만 읽고 확인) | 머지 전에 `gh pr view <n> --json headRefOid`와 로컬 HEAD를 대조 |
+| `scripts/docs-only.mjs` | 보호 파일이 심볼릭 링크(`AGENTS.md → docs/x.md`)면 대상 파일만 바꾼 PR이 통과한다(재현함) | 링크 대상도 보호 경로로 취급. 그 전에는 대상 경로를 `protectedPaths`에 추가 |
+| `scripts/docs-only.mjs` | 이름 앞뒤에 공백이 붙은 파일(`docs/security.md `)이 0.3.0과 달리 통과한다. macOS·Linux에서는 다른 파일이라 위험이 낮다(재현함) | 앞뒤 공백을 뗀 경로도 보호 경로와 비교 |
+| `scripts/docs-only.mjs` | 경로를 그대로 출력해서 이름에 든 줄바꿈이 가짜 출력 줄을 만들 수 있다. 종료 코드는 맞다 | 출력할 때만 제어 문자를 이스케이프 |
+
+## 검토 후보
 
 채택하지 않았지만 후보로 남긴 것. 채택하면 `docs/decisions.md`에 결정으로 옮긴다.
 

@@ -180,7 +180,7 @@ Claude Code에서:
 - 형식 확인: `claude plugin validate .`
 - 테스트: `node --test`
 - 동작 확인: `scaffold/`를 복사한 임시 git 저장소에서 `claude --plugin-dir <이 폴더>`로 열고, 스킬 6개·에이전트 3개·명령 1개가 뜨는지, 세션 시작 때 인계 절이 들어오는지 본다.
-- 앞으로 검토할 것: [`docs/roadmap.md`](docs/roadmap.md)
+- 현재 상태, 남은 작업, 검토할 것: [`docs/roadmap.md`](docs/roadmap.md)
 
 ## 참고한 곳
 
