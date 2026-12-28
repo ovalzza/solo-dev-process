@@ -165,7 +165,7 @@ SessionStart 훅이 점검 시기를 알려 주면, 또는 마일스톤이 닫�
   1. `package.json`이 바뀌는 예외는 정확한 버전으로 고정한다(범위 지정 금지. lockfile만 바뀌는 예외는 lockfile이 버전을 고정하므로 이 항목과 아래 표 기록이 필요 없다). 그 패키지만 푼다: `npm i --save-exact --min-release-age-exclude=<pkg> <pkg>@<ver>`(npm 11.17 이상. `--save-exact`가 없으면 `^`가 붙는다). `min-release-age` 자체를 0으로 하면 함께 끌려오는 간접 의존성까지 30일 미만으로 들어오므로 쓰지 않는다. 간접 의존성이면 `package.json`의 `overrides`에 정확한 버전을 적고 같은 옵션으로 `npm i`한다. Expo는 `npm_config_min_release_age_exclude=<pkg> npx expo install <pkg>@<정확한 버전>`(버전을 빼면 SDK 범위 `~`로 적는다). 설치 뒤 `lock-age.mjs <이전 lockfile> <새 lockfile> --allow <pkg>@<ver>`로 나머지가 30일을 지켰는지 확인한다.
   2. 그 릴리스의 변경 기록과, 가능하면 이전 버전과의 diff(`npm_config_min_release_age=0 npm diff --diff=<pkg>@<old> --diff=<pkg>@<new>`. 앞의 설정이 없으면 이 명령도 막힌다)를 보고 이상한 것(난독화 코드, 새 네트워크 호출, 새 설치 스크립트)이 없는지 확인한다.
   3. plan의 Decisions와 PR 본문에 한 줄 남긴다: `의존성 예외: <pkg>@<ver> (공개 n일) — 조건 a/b/c, 이유, 확인한 것`.
-     `docs/security.md`의 "의존성 예외" 표에도 적는다. 다음 의존성 업데이트가 그 버전을 되돌리지 않게 한다. 이런 예외는 별도 FIX PR로 올린다.
+     `docs/security.md`의 "의존성 예외" 표에도 적는다. 다음 의존성 업데이트가 그 버전을 되돌리지 않게 한다. `package.json`이 바뀌는 예외는 별도 FIX PR로 올린다.
   4. 리뷰어는 이 줄이 없는 30일 미만 버전을 blocker로 지적한다.
 - **확인 순서:** 패키지가 의도한 그것인지(공식 문서·저장소 링크) → 공개일 → 설치 스크립트 → 유지 상태·라이선스. 항목은 `security-checklist`의 SUP-6~11.
 - **패키지 매니저 설정으로 간접 의존성까지 막는다:** npm 11.10 이상은 `.npmrc`에 `min-release-age=30`(일), pnpm은 `minimumReleaseAge: 43200`(분). 걸리면 npm은 `ETARGET`(`notarget`)이나 `ENOVERSIONS`로 실패한다. 예외 패키지만 위 1의 방법으로 풀고, 설정 자체를 끄지 않는다. 11.10보다 낮은 npm은 이 설정을 조용히 무시한다. `npx <pkg>@latest`에도 적용되어 조건을 채운 가장 최근 버전이 조용히 실행된다. 다른 패키지 매니저는 그 도구의 문서에서 같은 기능을 확인해 쓴다.
