@@ -19,7 +19,7 @@ description: PR이 머지된 뒤 로컬 브랜치·worktree를 정리하고 back
 
 ## B. 아키텍처 점검 REF의 자동 머지 판단
 
-arch-review에서 나온 REF PR만 대상이다. 다른 PR은 소유자가 머지한다.
+arch-review에서 나온 REF PR만 대상이다. 다른 PR은 소유자가 머지한다. **안 쓴다고 보고 파일을 지우는 PR**도 대상이 아니다: 아래 스크립트가 통과해도 리뷰를 거쳐 소유자가 머지한다.
 
 ```sh
 node "${CLAUDE_PLUGIN_ROOT}/scripts/docs-only.mjs" origin/main

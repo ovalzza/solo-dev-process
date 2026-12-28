@@ -18,6 +18,7 @@
 | `release` | 요청 시만 |
 | `dep_check` | `eslint` |
 | `dep_min_age_days` | 30 |
+| `dep_update` | `manual` |
 | `sec_scan_cmd` | `npm audit --audit-level=high` |
 | `arch_review_every` | 8 |
 | `docs_lang` | 제품·프로세스 문서 한국어, 코드·주석·커밋·이 파일 영어 |
@@ -35,6 +36,8 @@
 ```bash
 <명령>   # 설명
 ```
+
+`.npmrc`의 `min-release-age` 때문에 `npx <pkg>@latest`도 공개 30일이 지난 가장 최근 버전을 실행한다. <npm이 아니면 이 줄을 지운다>
 
 정상 출력: <check_cmd가 통과할 때 어떻게 보이는지>
 
