@@ -47,3 +47,35 @@ Node 표준 라이브러리만. 셸을 거치지 않는다(`execFile`). 코드·
 - AC-12 인자 부족, `--min-days abc`/`-1`, 모르는 옵션, 없는 파일, 깨진 JSON, v1 lockfile → exit 1
 - AC-13 `--min-days 7`이면 10일 된 버전 통과
 완료 조건: `node --test && claude plugin validate .` 통과. 문서(B)는 R-1~R-9가 모두 반영됐는지 대조.
+
+---
+# 리뷰 1 반영 (위와 충돌하면 이 절이 우선)
+
+## 문서 (B, 메인)
+- 열린 PR을 이어받지 않는다. 매번 기본 브랜치에서 새로 만들고, 결과가 다르면 이전 PR을 대체한다(지적 1·3·5). 이어받으면 남이 fork에서 연 `deps/` PR을 푸시 권한이 있는 세션에서 실행할 수 있다.
+- 이 스킬의 PR은 lockfile만 바꾼다. 예외 적용과 예외 표 수정은 별도 FIX(지적 4·11).
+- npm 11.17 이상을 요구한다. `--min-release-age-exclude`가 그 전에는 없다(지적 6·8).
+- 설치된 버전이 악성이면 설치 전에 멈춘다(지적 7).
+
+## lock-age.mjs (A, 구현자)
+Scope: `scripts/lock-age.mjs`, `test/lock-age.test.mjs`만.
+
+**원인(지적 2):** `/-/`가 있는 https URL이면 레지스트리로 보고 공개일은 같은 이름의 npm 패키지로 조회해서, 다른 곳의 tarball이 통과한다.
+
+**동작**
+- 공개일과 배포 정보를 `이름@버전`마다 한 번의 `npm view <name>@<version> time dist --json`으로 조회한다(실제 출력 형태를 먼저 확인한다. 한 번에 안 되면 두 번 조회해도 된다).
+- `/-/` 규칙은 없앤다. `resolved`가 `https:`가 아니면 지금처럼 `레지스트리 아님`(조회하지 않음).
+- `integrity`가 있으면 공백으로 나눈 **모든** 해시가 레지스트리 값과 같아야 한다: `dist.integrity`의 해시 중 하나와 같거나, `sha1-<base64>`면 `dist.shasum`(hex)과 같음. 레지스트리에 비교할 값이 없는 해시가 있으면 불일치로 본다.
+- `integrity`가 없으면 `resolved`가 `dist.tarball`과 정확히 같아야 한다.
+- 불일치 → 판정 `내용 불일치`, 거부. `--allow`로 풀지 못한다. `dist`를 얻지 못하면 `확인 불가`.
+- `inBundle: true`이고 `resolved`·`integrity`가 모두 없으면 공개일만 본다(내용은 상위 패키지의 해시가 덮는다).
+- 여러 항목이 같은 `이름@버전`이면 가장 나쁜 것: `레지스트리 아님` > `확인 불가` > `내용 불일치` > `30일 미만`.
+
+**Acceptance (추가)**
+- AC-14 다른 호스트의 `/-/` tarball + 다른 integrity, 이름·버전은 30일 지난 실제 패키지 → exit 1, `내용 불일치`
+- AC-15 다른 호스트(미러)라도 integrity가 같으면 → `통과`
+- AC-16 integrity 없음: `resolved`가 `dist.tarball`과 같으면 통과, 다르면 `내용 불일치`
+- AC-17 sha1 integrity가 `dist.shasum`과 같으면 통과. `sha512-<틀림> sha1-<맞음>`은 거부
+- AC-18 `--allow`가 있어도 `내용 불일치`는 거부
+- AC-19 `dist`가 없는 응답 → `확인 불가`
+- AC-7의 "`/-/` 없는 tarball"은 이제 integrity로 판정한다. 나머지 AC는 유지

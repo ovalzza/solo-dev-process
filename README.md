@@ -91,7 +91,7 @@ PR 8개마다 ─ arch-review: 구조 점검 → "지금 REF" 자동 착수 (문
 
 ### 의존성
 
-새로 들이거나 올리는 라이브러리 버전은 공개된 지 30일(`dep_min_age_days`) 이상이어야 한다. 구버전에 영향 있는 취약점이 있거나, 작업을 막는 버그가 새 버전에서만 고쳐졌거나, 플랫폼이 요구할 때만 예외로 쓰고, 정확한 버전 고정·릴리스 diff 확인·PR 기록을 남긴다. 설치 전에 패키지가 의도한 그것인지(에이전트가 지어낸 이름이 아닌지)도 확인한다. 간접 의존성은 패키지 매니저의 최소 공개 경과일 설정으로 막는다.
+새로 들이거나 올리는 라이브러리 버전은 공개된 지 30일(`dep_min_age_days`) 이상이어야 한다. 지금 버전에 런타임에서 닿는 critical·high 취약점이 있거나(소유자 승인), 작업을 막는 버그가 새 버전에서만 고쳐졌거나, 플랫폼이 요구할 때만 예외로 쓰고, 정확한 버전 고정·릴리스 diff 확인·PR 기록을 남긴다. 설치 전에 패키지가 의도한 그것인지(에이전트가 지어낸 이름이 아닌지)도 확인한다. 간접 의존성은 패키지 매니저의 최소 공개 경과일 설정으로 막는다.
 
 올리는 일은 Dependabot PR 대신 `dep-update` 스킬이 한다. 지금 버전 범위 안에서 30일이 지난 버전으로만 lockfile을 갱신하고, 남은 취약점을 "닿음 / 닿지 않음"으로 나눠 PR 하나로 올린다. 30일 미만 버전은 런타임에서 닿는 critical·high일 때만 소유자에게 묻는다. "의존성 업데이트 해 줘"로 직접 부르거나 [정기 실행](#의존성-업데이트-정기-실행)을 켠다.
 
@@ -114,7 +114,7 @@ PR 8개마다 ─ arch-review: 구조 점검 → "지금 REF" 자동 착수 (문
 | `commands/check-intent.md` | 명령 | `/solo-dev-process:check-intent` — intent·spec·plan·diff 대조 |
 | `hooks/hooks.json` + `scripts/session-context.mjs` | 훅 | 세션 시작·재개·압축 뒤 인계 절 주입, 아키텍처 점검 시기 알림, 보안 체크리스트 갱신 기한 알림 |
 | `scripts/docs-only.mjs` | 스크립트 | diff가 문서만이고 보호 경로를 건드리지 않는지 판정(자동 머지 조건) |
-| `scripts/lock-age.mjs` | 스크립트 | 두 npm lockfile을 비교해 바뀐 버전의 공개일을 확인하고, 기준 미만이면 거부 |
+| `scripts/lock-age.mjs` | 스크립트 | 두 npm lockfile을 비교해 바뀐 버전의 공개일과 해시를 레지스트리와 대조하고, 기준 미만이거나 확인되지 않으면 거부 |
 | `scaffold/` | 뼈대 | 저장소마다 한 번 복사하는 파일 |
 
 훅과 스크립트는 저장소에 `.claude/solo-dev.json`이 있을 때만 동작한다. 플러그인을 전역으로 켜 둬도 다른 저장소에는 영향이 없다. 단 `lock-age.mjs`는 `dep-update` 스킬이 직접 부르는 것이라 이 파일과 상관없이 동작하고, 공개일을 확인하려고 npm 레지스트리를 조회한다(`npm view`). 나머지는 외부 네트워크에 접속하지 않는다. 훅은 Node.js가 필요하다.
@@ -183,17 +183,18 @@ Claude 클라우드 예약 작업으로 돌린다. 컴퓨터가 꺼져 있어도
 **준비 (프로젝트마다)**
 
 1. 저장소 `AGENTS.md`의 `dep_update`를 `auto`로 바꾼다.
-2. 클라우드 환경의 네트워크에서 패키지 매니저 접속을 허용한다(기본값). 설정 스크립트로 npm 11.10 이상을 정확한 버전으로 설치한다(예: `npm install -g npm@12.2.2`). 클라우드 이미지의 npm이 낮으면 최소 공개 경과일이 무시된다.
+2. 클라우드 환경의 네트워크에서 패키지 매니저 접속을 허용한다(기본값). 설정 스크립트로 npm 11.17 이상을 정확한 버전으로 설치한다(예: `npm install -g npm@12.2.2`). 11.10보다 낮으면 최소 공개 경과일이, 11.17보다 낮으면 승인된 예외를 지키는 옵션이 무시되어 스킬이 실행을 멈춘다.
 3. Claude Code에서 `/schedule`로 아래 작업을 만든다. cron은 `0 5 * * *`(매일 05:00 UTC). `v0.4.0`은 쓰려는 플러그인 버전 태그로 바꾼다.
 
 ```text
 이 저장소의 의존성 업데이트 정기 실행이다. 주간 요일은 월요일(UTC)이다.
 https://raw.githubusercontent.com/ovalzza/solo-dev-process/v0.4.0/ 아래의
-skills/dep-update/SKILL.md, skills/dev-workflow/SKILL.md, scripts/lock-age.mjs 를
+skills/dep-update/SKILL.md, skills/dev-workflow/SKILL.md, skills/security-checklist/SKILL.md,
+agents/reviewer.md, scripts/lock-age.mjs 를
 저장소 밖 임시 폴더에 받고, dep-update 스킬의 절차를 0번부터 따른다.
 스킬의 ${CLAUDE_PLUGIN_ROOT}/scripts/lock-age.mjs 는 받은 파일로 바꿔 실행한다.
 파일을 하나라도 받지 못하면 아무것도 바꾸지 말고 끝낸다.
-브랜치는 deps/YYYY-MM-DD 로 푸시한다. 머지하지 않는다.
+브랜치는 deps/YYYY-MM-DD 로 푸시한다. 머지하지 않는다. 리뷰어는 agents/reviewer.md를 역할로 쓴다.
 ```
 
 파일을 따로 받는 이유: 클라우드 세션은 저장소 `.claude/settings.json`에 적은 마켓플레이스를 불러오지 않아 플러그인 스킬이 뜨지 않는다. 태그로 고정하면 플러그인이 바뀌어도 무인 실행의 동작이 갑자기 바뀌지 않는다.
