@@ -167,7 +167,7 @@ SessionStart 훅이 점검 시기를 알려 주면, 또는 마일스톤이 닫�
   3. plan의 Decisions와 PR 본문에 한 줄 남긴다: `의존성 예외: <pkg>@<ver> (공개 n일) — 조건 a/b/c, 이유, 확인한 것`.
      `docs/security.md`의 "의존성 예외" 표에도 적는다. 다음 의존성 업데이트가 그 버전을 되돌리지 않게 한다. `package.json`이 바뀌는 예외는 별도 FIX PR로 올린다.
   4. 리뷰어는 이 줄이 없는 30일 미만 버전을 blocker로 지적한다.
-- **확인 순서:** 패키지가 의도한 그것인지(공식 문서·저장소 링크) → 공개일 → 설치 스크립트 → 유지 상태·라이선스. 항목은 `security-checklist`의 SUP-6~11.
+- **확인 순서:** 패키지가 의도한 그것인지(공식 문서·저장소 링크) → 공개일 → 설치 스크립트 → 유지 상태·라이선스. 항목은 `security-checklist`의 SUP-6~12.
 - **패키지 매니저 설정으로 간접 의존성까지 막는다:** npm 11.10 이상은 `.npmrc`에 `min-release-age=30`(일), pnpm은 `minimumReleaseAge: 43200`(분). 걸리면 npm은 `ETARGET`(`notarget`)이나 `ENOVERSIONS`로 실패한다. 예외 패키지만 위 1의 방법으로 풀고, 설정 자체를 끄지 않는다. 11.10보다 낮은 npm은 이 설정을 조용히 무시한다. `npx <pkg>@latest`에도 적용되어 조건을 채운 가장 최근 버전이 조용히 실행된다. 다른 패키지 매니저는 그 도구의 문서에서 같은 기능을 확인해 쓴다.
 - **정기 업데이트는 `dep-update` 스킬로 한다.** Dependabot은 알림만 켜고 security updates는 끈다. `cooldown`이 보안 업데이트에는 적용되지 않아 30일 규칙을 지키지 않는 PR이 열리기 때문이다. 버전 업데이트를 쓰면 `.github/dependabot.yml`의 `cooldown.default-days`를 같은 값으로 맞춘다.
 - **보안 업데이트도 기본은 30일 대기다.** 닿지 않는 취약점(빌드·개발 도구 등)과 medium 이하는 기다린다. 실제로 닿는 critical·high만 예외 (a)로 30일을 기다리지 않는다.

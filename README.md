@@ -188,11 +188,11 @@ Claude 클라우드 예약 작업으로 돌린다. 컴퓨터가 꺼져 있어도
 
 1. 저장소 `AGENTS.md`의 `dep_update`를 `auto`로 바꾼다.
 2. 클라우드 환경의 네트워크에서 패키지 매니저 접속을 허용한다(기본값). 설정 스크립트로 npm 11.17 이상을 정확한 버전으로 설치한다(예: `npm install -g npm@12.2.2`). 11.10보다 낮으면 최소 공개 경과일이, 11.17보다 낮으면 예외 패키지만 푸는 옵션이 무시되어 스킬이 실행을 멈춘다.
-3. Claude Code에서 `/schedule`로 아래 작업을 만든다. cron은 `0 5 * * *`(매일 05:00 UTC). `v0.4.0`은 쓰려는 플러그인 버전 태그로 바꾼다.
+3. Claude Code에서 `/schedule`로 아래 작업을 만든다. cron은 `0 5 * * *`(매일 05:00 UTC). `v0.4.1`은 쓰려는 플러그인 버전 태그로 바꾼다.
 
 ```text
 이 저장소의 의존성 업데이트 정기 실행이다. 단순 갱신을 올리는 주간 요일은 월요일(UTC)이다.
-https://raw.githubusercontent.com/ovalzza/solo-dev-process/v0.4.0/ 아래의
+https://raw.githubusercontent.com/ovalzza/solo-dev-process/v0.4.1/ 아래의
 skills/dep-update/SKILL.md, skills/dev-workflow/SKILL.md, skills/security-checklist/SKILL.md,
 agents/reviewer.md, scripts/lock-age.mjs 를
 저장소 밖 임시 폴더에 받고, dep-update 스킬의 절차를 0번부터 따른다.
