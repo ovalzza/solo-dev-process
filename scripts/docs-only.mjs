@@ -8,9 +8,14 @@ import { DEFAULTS, globToRegExp, loadConfig, projectRoot } from './lib.mjs';
 
 const root = projectRoot();
 const cfg = loadConfig(root) || DEFAULTS;
+if (cfg._error) {
+  console.log(`설정을 읽지 못해 자동 머지 불가(소유자 머지):\n  ${cfg._error}`);
+  process.exit(1);
+}
 const base = process.argv[2] || `origin/${cfg.mainBranch}`;
-const files = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { cwd: root, encoding: 'utf8' })
-  .split('\n').map((s) => s.trim()).filter(Boolean);
+// --no-renames lists the old path of a rename too; -z keeps git from escaping non-ASCII paths.
+const files = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', `${base}...HEAD`], { cwd: root, encoding: 'utf8' })
+  .split('\0').filter(Boolean);
 if (files.length === 0) { console.log('변경 파일 없음'); process.exit(1); }
 const matches = (globs) => { const res = globs.map(globToRegExp); return (f) => res.some((re) => re.test(f)); };
 const isProtected = matches(cfg.protectedPaths);
