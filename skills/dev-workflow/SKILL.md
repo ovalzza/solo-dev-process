@@ -21,6 +21,7 @@ description: solo-dev-process를 쓰는 저장소의 공통 개발 프로세스.
 | `release` | 설명 | 릴리스 방식(예: EAS, `release` 브랜치 + annotated 태그). 릴리스는 항상 요청받을 때만 |
 | `dep_check` | `eslint` / `dependency-cruiser` / `n/a` | 의존 방향 검사 도구 (§11) |
 | `dep_min_age_days` | 숫자(기본 30) | 새로 들이거나 올리는 의존성 버전의 최소 공개 경과 일수 (§15) |
+| `dep_update` | `manual`(기본) / `auto` | 의존성 업데이트 실행 방식. `auto`는 클라우드 예약 작업이 하루 한 번 확인한다: 그날 변경이 있거나 주간 요일이면 진행 (§15, `dep-update` 스킬) |
 | `sec_scan_cmd` | 명령 또는 `n/a` | 정기 보안 점검에서 돌리는 의존성·비밀값 스캔(예: `npm audit --audit-level=high`) (§14) |
 | `arch_review_every` | 숫자(기본 8) | 마지막 아키텍처 점검 뒤 머지된 PR 수가 이만큼이면 점검 |
 | `docs_lang` | 예: 문서 한국어, 코드·주석·커밋 영어 | 문서 언어 |
@@ -51,6 +52,7 @@ description: solo-dev-process를 쓰는 저장소의 공통 개발 프로세스.
 - 종류별로 1부터, 번호는 다시 쓰지 않는다. `docs/backlog.md`에 먼저 등록해 번호를 받는다.
 - 문서·PR 제목은 대문자(`FEAT-4: CSV 가져오기`), 브랜치·폴더는 소문자(`feat-4/csv-import`, `intent/feat-4-csv-import/`).
 - 문서·프로세스만 바꾸는 작업, 조사·결정만 하는 일은 번호 없이 `docs/<slug>` 브랜치. 단 아키텍처 점검에서 나온 문서 정리는 REF 번호를 받는다.
+- 범위 안 의존성 업데이트(`dep-update` 스킬)도 번호 없이 `deps/YYYY-MM-DD` 브랜치, 제목은 `deps: …`. 메이저 업그레이드는 번호를 받는다.
 
 ## 4. 변경 흐름
 
@@ -103,7 +105,7 @@ description: solo-dev-process를 쓰는 저장소의 공통 개발 프로세스.
 
 ## 8. 리뷰 루프
 
-- 구현자는 자기 작업을 리뷰하지 않는다. `reviewer` 서브에이전트(Opus, 이 대화의 맥락 없음, fork 아님)가 PR diff를 intent·spec·plan과 `REVIEW.md` 기준으로 본다. 문서만 바뀐 PR은 리뷰를 건너뛴다. 단 보호 경로(§10)가 바뀐 PR은 리뷰한다.
+- 구현자는 자기 작업을 리뷰하지 않는다. `reviewer` 서브에이전트(Opus, 이 대화의 맥락 없음, fork 아님)가 PR diff를 intent·spec·plan과 `REVIEW.md` 기준으로 본다. 문서만 바뀐 PR은 리뷰를 건너뛴다. 단 보호 경로(§10)가 바뀐 PR은 리뷰한다. lockfile만 바뀐 의존성 업데이트 PR은 SUP 항목만 1라운드 본다.
 - 결과는 PR 코멘트로 남긴다: 판정, 지적과 근거, 고친 커밋. 커밋 해시는 rebase 뒤의 것인지 확인한다.
 - 고칠 수 있는 지적 → 메인이 수정 계획으로 바꿈 → **새** implementer가 고침 → **새** reviewer가 재리뷰. 최대 `review_rounds` 라운드, 그 뒤에도 남으면 멈추고 소유자에게 묻는다.
 - 제품·카피·디자인·법적 판단이 필요한 지적은 루프에 넣지 않고 바로 소유자에게.
@@ -123,6 +125,7 @@ description: solo-dev-process를 쓰는 저장소의 공통 개발 프로세스.
 - 되돌리기 어려운 결정: 데이터 마이그레이션·저장 포맷 변경, 외부 배포·릴리스, 데이터 삭제
 - **모듈 경계와 의존 방향 변경**(`dep_check` 규칙 변경 포함)
 - 새 런타임 의존성 추가(프로젝트 `AGENTS.md`가 따로 정하지 않은 경우)
+- 공개 `dep_min_age_days` 미만 버전을 보안 때문에 쓰는 예외(§15의 (a))
 - 실기기 확인이 필요한 항목은 "실기기 확인 필요"로 표시하고 다음 작업으로 넘어간다.
 - 머지는 소유자가 한다. 예외: 아키텍처 점검(arch-review)에서 나온 REF 중 `scripts/docs-only.mjs`가 통과하는 문서 전용 PR은 자동 머지.
 - **보호 경로**는 문서라도 자동 머지하지 않는다: 에이전트 지침(`AGENTS.md`, `CLAUDE.md`), 리뷰 기준(`REVIEW.md`), 보안 문서(`docs/security.md`), `.claude/**`, `.github/**`, 그리고 `.claude/solo-dev.json`의 `protectedPaths`(기본값에 더해지고 기본값을 뺄 수는 없다). 이 파일들이 바뀌면 프로세스 자체가 약해질 수 있어서다.
@@ -158,12 +161,14 @@ SessionStart 훅이 점검 시기를 알려 주면, 또는 마일스톤이 닫�
 새 의존성 추가와 버전 변경 모두에 적용한다(직접 의존성 기준. 간접 의존성은 아래 패키지 매니저 설정이 막는다).
 
 - **공개 경과일:** 쓰는 버전은 공개된 지 `dep_min_age_days`(기본 30일) 이상이어야 한다. 최신 버전이 그보다 새로우면 조건을 만족하는 가장 최근 버전을 쓴다.
-- **예외(불가피할 때만):** (a) 그보다 오래된 버전에 이 프로젝트에 영향을 주는 취약점이 있고 수정이 새 버전에만 있다, (b) 작업을 막는 버그가 새 버전에서만 고쳐졌고 우회할 방법이 없다, (c) 플랫폼이 그 버전을 요구한다(예: Expo SDK가 맞춰 주는 버전). 예외로 쓸 때는:
-  1. 정확한 버전으로 고정한다(범위 지정 금지).
-  2. 그 릴리스의 변경 기록과, 가능하면 이전 버전과의 diff(`npm diff --diff=<pkg>@<old> --diff=<pkg>@<new>`)를 보고 이상한 것(난독화 코드, 새 네트워크 호출, 새 설치 스크립트)이 없는지 확인한다.
+- **예외(불가피할 때만):** (a) 지금 버전에 **런타임에서 닿는** critical·high 취약점이 있고 수정이 새 버전에만 있다(소유자 승인 필요. "닿음"의 기준은 `dep-update` 스킬 5), (b) 작업을 막는 버그가 새 버전에서만 고쳐졌고 우회할 방법이 없다, (c) 플랫폼이 그 버전을 요구한다(예: Expo SDK가 맞춰 주는 버전). 예외로 쓸 때는:
+  1. 정확한 버전으로 고정한다(범위 지정 금지). `npm i`는 기본으로 `^`를 붙이므로 `npm_config_min_release_age=0 npm i --save-exact <pkg>@<ver>`. Expo는 `npx expo install <pkg>@<정확한 버전>`(버전을 빼면 SDK 범위 `~`로 적는다).
+  2. 그 릴리스의 변경 기록과, 가능하면 이전 버전과의 diff(`npm_config_min_release_age=0 npm diff --diff=<pkg>@<old> --diff=<pkg>@<new>`. 앞의 설정이 없으면 이 명령도 막힌다)를 보고 이상한 것(난독화 코드, 새 네트워크 호출, 새 설치 스크립트)이 없는지 확인한다.
   3. plan의 Decisions와 PR 본문에 한 줄 남긴다: `의존성 예외: <pkg>@<ver> (공개 n일) — 조건 a/b/c, 이유, 확인한 것`.
+     `docs/security.md`의 "의존성 예외" 표에도 적는다. 다음 의존성 업데이트가 그 버전을 되돌리지 않게 한다.
   4. 리뷰어는 이 줄이 없는 30일 미만 버전을 blocker로 지적한다.
 - **확인 순서:** 패키지가 의도한 그것인지(공식 문서·저장소 링크) → 공개일 → 설치 스크립트 → 유지 상태·라이선스. 항목은 `security-checklist`의 SUP-6~11.
-- **패키지 매니저 설정으로 간접 의존성까지 막는다:** npm 11.10 이상은 `.npmrc`에 `min-release-age=30`(일), pnpm은 `minimumReleaseAge: 43200`(분). 예외 패키지만 그 설치 명령에서 풀고(npm `--min-release-age 0 <pkg>@<ver>`), 설정 자체를 끄지 않는다. 다른 패키지 매니저는 그 도구의 문서에서 같은 기능을 확인해 쓴다.
-- Dependabot 버전 업데이트를 쓰면 `.github/dependabot.yml`의 `cooldown.default-days`를 같은 값으로 맞춘다. 보안 업데이트는 기다리지 않는 것이 맞으므로 예외 (a)로 다룬다.
+- **패키지 매니저 설정으로 간접 의존성까지 막는다:** npm 11.10 이상은 `.npmrc`에 `min-release-age=30`(일), pnpm은 `minimumReleaseAge: 43200`(분). 걸리면 npm은 `ETARGET`(`notarget`)으로 실패한다. 예외 패키지만 그 명령에서 풀고(`npm_config_min_release_age=0` 또는 `--min-release-age 0`), 설정 자체를 끄지 않는다. 11.10보다 낮은 npm은 이 설정을 무시한다. `npx <pkg>@latest`에도 적용되어 조건을 채운 가장 최근 버전이 조용히 실행된다. 다른 패키지 매니저는 그 도구의 문서에서 같은 기능을 확인해 쓴다.
+- **정기 업데이트는 `dep-update` 스킬로 한다.** Dependabot은 알림만 켜고 security updates는 끈다. `cooldown`이 보안 업데이트에는 적용되지 않아 30일 규칙을 지키지 않는 PR이 열리기 때문이다. 버전 업데이트를 쓰면 `.github/dependabot.yml`의 `cooldown.default-days`를 같은 값으로 맞춘다.
+- **보안 업데이트도 기본은 30일 대기다.** 닿지 않는 취약점(빌드·개발 도구 등)과 medium 이하는 기다린다. 런타임에서 닿는 critical·high만 예외 (a)의 후보이고 소유자에게 묻는다.
 - 새 런타임 의존성은 여전히 소유자 확인 대상이다(§10).
