@@ -76,7 +76,7 @@ PR 8개마다 ─ arch-review: 구조 점검 → "지금 REF" 자동 착수 (문
 
 ### 아키텍처 점검과 자동 REF
 
-마일스톤 종료 또는 마지막 점검 뒤 머지된 PR 8개 중 먼저 오는 쪽에 점검한다(기간 기준은 쓰지 않는다). 판정된 "지금 REF"는 승인 없이 착수해 PR까지 가고, `scripts/docs-only.mjs`가 문서 전용으로 판정한 PR만 자동 머지한다. 경계·공개 인터페이스를 바꿔야 하면 멈추고 묻는다.
+마일스톤 종료 또는 마지막 점검 뒤 머지된 PR 8개 중 먼저 오는 쪽에 점검한다(기간 기준은 쓰지 않는다). 문서와 코드의 어긋남, 경계 위반, 중복, 부족하거나 과한 추상화, 안 쓰는 코드를 본다. 판정된 "지금 REF"는 승인 없이 착수해 PR까지 가고, `scripts/docs-only.mjs`가 문서 전용으로 판정한 PR만 자동 머지한다. 경계·공개 인터페이스를 바꿔야 하면 멈추고 묻는다.
 
 에이전트 지침·리뷰 기준·보안 문서·`.claude/`·`.github/`(보호 경로)는 문서라도 자동 머지하지 않고, 바뀌면 리뷰한다.
 
@@ -184,11 +184,11 @@ Claude 클라우드 예약 작업으로 돌린다. 컴퓨터가 꺼져 있어도
 
 1. 저장소 `AGENTS.md`의 `dep_update`를 `auto`로 바꾼다.
 2. 클라우드 환경의 네트워크에서 패키지 매니저 접속을 허용한다(기본값). 설정 스크립트로 npm 11.17 이상을 정확한 버전으로 설치한다(예: `npm install -g npm@12.2.2`). 11.10보다 낮으면 최소 공개 경과일이, 11.17보다 낮으면 승인된 예외를 지키는 옵션이 무시되어 스킬이 실행을 멈춘다.
-3. Claude Code에서 `/schedule`로 아래 작업을 만든다. cron은 `0 5 * * *`(매일 05:00 UTC). `v0.4.1`은 쓰려는 플러그인 버전 태그로 바꾼다.
+3. Claude Code에서 `/schedule`로 아래 작업을 만든다. cron은 `0 5 * * *`(매일 05:00 UTC). `v0.4.2`는 쓰려는 플러그인 버전 태그로 바꾼다.
 
 ```text
 이 저장소의 의존성 업데이트 정기 실행이다. 주간 요일은 월요일(UTC)이다.
-https://raw.githubusercontent.com/ovalzza/solo-dev-process/v0.4.1/ 아래의
+https://raw.githubusercontent.com/ovalzza/solo-dev-process/v0.4.2/ 아래의
 skills/dep-update/SKILL.md, skills/dev-workflow/SKILL.md, skills/security-checklist/SKILL.md,
 agents/reviewer.md, scripts/lock-age.mjs 를
 저장소 밖 임시 폴더에 받고, dep-update 스킬의 절차를 0번부터 따른다.
