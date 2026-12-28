@@ -48,9 +48,10 @@ npm update --package-lock-only --min-release-age <dep_min_age_days>
 - **30일이 안 된 승인된 예외**마다 `--min-release-age-exclude=<pkg>`를 붙인다. 붙이지 않으면 실패하거나, 이전의 취약한 버전으로 조용히 내려간다. 이 옵션은 그 패키지의 더 새로운 버전도 허용하므로, 갱신 뒤 버전이 승인된 것 그대로인지 확인한다.
 
 **패키지를 빼는 방법** (4와 6에서 쓴다): lockfile을 손으로 고치지 않는다.
-1. `git checkout origin/<기본 브랜치> -- package-lock.json`으로 되돌린다.
-2. 직전 결과에서 바뀐 패키지 이름 가운데 뺄 것과 그것을 끌어온 상위 패키지(`npm ls <pkg> --package-lock-only`)를 제외하고, 나머지 이름만 지정해 갱신한다.
-3. 4의 검사를 처음부터 다시 한다. 이 과정은 한 번 실행에 3번까지. 그래도 걸리면 PR 없이 결과를 보고한다.
+1. 되돌리기 **전에** 지금 lockfile에서 두 가지를 적어 둔다: 바뀐 패키지 이름 전부(`lock-age.mjs`의 표), 뺄 패키지와 그것을 끌어온 상위 패키지(`npm ls <pkg> --package-lock-only`).
+2. `git checkout origin/<기본 브랜치> -- package-lock.json`으로 되돌린다.
+3. 바뀐 이름에서 뺄 것과 그 상위 패키지를 제외하고, 나머지 이름만 지정해 위 명령으로 갱신한다.
+4. 아래 4의 검사를 처음부터 다시 한다. 이 과정은 한 번 실행에 3번까지. 그래도 걸리면 PR 없이 결과를 보고한다.
 
 ## 4. 검사 (하나라도 걸리면 PR을 올리지 않는다)
 
@@ -60,10 +61,10 @@ npm update --package-lock-only --min-release-age <dep_min_age_days>
    node "${CLAUDE_PLUGIN_ROOT}/scripts/lock-age.mjs" <이전 lockfile> package-lock.json --min-days <dep_min_age_days>
    ```
    승인된 예외만 `--allow <pkg>@<버전>`으로 넘긴다. 거부된 것이 있으면 그 패키지를 뺀다(3의 "패키지를 빼는 방법").
-3. `sec_scan_cmd`를 다시 돌려 전후를 비교한다. **새로 생긴 취약점**이 있으면(30일 미만이던 버전이 내려간 경우 등) 그 패키지를 뺀다.
-4. 표에서 `신규`인 패키지와 새로 `hasInstallScript`가 생긴 항목은 무엇이 끌어왔는지(`npm ls <pkg>`)와 설치 스크립트가 하는 일을 확인한다(SUP-7, SUP-9). 설명할 수 없으면 뺀다.
+3. `sec_scan_cmd`와 `npm audit --json`을 다시 돌려 전후를 비교한다. **새로 생긴 취약점**이 있으면(30일 미만이던 버전이 내려간 경우 등) 그 패키지를 뺀다.
+4. 표에서 `신규`인 패키지와 새로 `hasInstallScript`가 생긴 항목은 무엇이 끌어왔는지(`npm ls <pkg> --package-lock-only`. 이 옵션이 없으면 갱신 전 `node_modules`를 본다)와 설치 스크립트가 하는 일을 확인한다(SUP-7, SUP-9). 설명할 수 없으면 뺀다.
 
-바뀐 것이 없으면 5만 하고 PR 없이 결과를 보고한다.
+바뀐 것이 없으면 5만 하고 PR 없이 결과를 보고한다. 열려 있는 이전 `deps/` PR이 있으면 더 필요 없어 보인다고 함께 알린다.
 
 ## 5. 남은 critical·high 나누기
 
@@ -72,7 +73,7 @@ npm update --package-lock-only --min-release-age <dep_min_age_days>
 | **닿음** | 앱·서버 런타임에 실려 취약한 코드가 실제로 불린다. 또는 빌드·CI가 신뢰할 수 없는 입력을 그 코드로 처리한다 |
 | **닿지 않음** | 번들에 없는 빌드·개발 도구이고 신뢰할 수 없는 입력을 다루지 않는다. 또는 실려 있어도 취약한 기능을 쓰지 않는다 |
 
-- 근거는 `npm ls <pkg>`로 본 의존 경로와 앱 코드·번들의 import다. **Dependabot의 `runtime` 표시만으로 판단하지 않는다.** 프레임워크 CLI가 dependencies에 있으면(예: `expo` → `@expo/cli`) 도구 의존성도 `runtime`으로 표시된다. 판단할 수 없으면 "닿음"으로 둔다.
+- 근거는 `npm ls <pkg> --package-lock-only`로 본 의존 경로와 앱 코드·번들의 import다. **Dependabot의 `runtime` 표시만으로 판단하지 않는다.** 프레임워크 CLI가 dependencies에 있으면(예: `expo` → `@expo/cli`) 도구 의존성도 `runtime`으로 표시된다. 판단할 수 없으면 "닿음"으로 둔다.
 - 남은 이유를 적는다: 30일 대기(채우는 날짜) / 메이저·SDK 업그레이드 필요 / 고친 버전 없음.
 
 **소유자에게 묻는 경우**
@@ -81,10 +82,10 @@ npm update --package-lock-only --min-release-age <dep_min_age_days>
 
 ## 6. 검증과 PR
 
-1. `npm ci` 뒤 `check_cmd`. 실패하면 원인 패키지를 뺀다(3의 방법, 4의 검사부터 다시). 그래도 실패하면 PR을 올리지 않고 보고한다.
+1. `npm ci` 뒤 `check_cmd`. 실패하면 원인 패키지를 뺀다(3의 방법, 4의 검사부터 다시). 그래도 실패하면 PR을 올리지 않고 보고한다. 기본 브랜치에서도 똑같이 실패하면 갱신 탓이 아니므로 그렇게 보고하고 멈춘다.
 2. `e2e_cmd`는 돌릴 수 있는 환경일 때만. 못 돌리면 PR에 **"E2E 미실행"** 이라고 적는다.
 3. 이전 `deps/` PR을 확인한다. **같은 저장소의 브랜치이고(fork 아님), 작성자가 지금 쓰는 계정이며, 바뀐 파일이 lockfile뿐인 것**만 이 스킬이 연 것으로 본다. lockfile이 이번 결과와 같으면 새 PR을 만들지 않고 끝낸다. 다르면 새 PR을 올린 뒤 이전 PR에 새 번호를 남기고 닫는다. 조건에 맞지 않는 `deps/` PR은 건드리지 않고 보고만 한다.
-4. 커밋과 PR 제목은 `deps: `로 시작한다(예: `deps: 범위 안 갱신 12개, 취약점 42 → 20`). 이 요청이나 `dep_update: auto`는 `autonomy`가 `ask`여도 PR까지 요청한 것으로 본다. `gh pr`이 막힌 환경(클라우드 세션)에서는 기본 제공 GitHub 도구나 `gh api`를 쓴다.
+4. 커밋에는 lockfile만 넣는다(`check_cmd`가 만든 파일은 넣지 않는다). 커밋과 PR 제목은 `deps: `로 시작한다(예: `deps: 범위 안 갱신 12개, 취약점 42 → 20`). 이 요청이나 `dep_update: auto`는 `autonomy`가 `ask`여도 PR까지 요청한 것으로 본다. `gh pr`이 막힌 환경(클라우드 세션)에서는 기본 제공 GitHub 도구나 `gh api`를 쓴다.
 5. PR 본문:
    ```markdown
    ## 갱신
@@ -101,5 +102,5 @@ npm update --package-lock-only --min-release-age <dep_min_age_days>
    ```
    **공개 저장소**에서는 닿는 취약점의 패키지·근거를 쓰지 않고 개수만 적는다. 세부는 소유자에게 세션에서 보고한다(dev-workflow §14).
 6. 이 PR로 대체된 Dependabot PR은 새 PR 번호를 코멘트로 남기고 닫는다. lockfile의 버전이 그 PR이 고치려던 취약점의 수정 버전 이상일 때만 대체된 것이다. 아직 30일을 기다리는 것과 프레임워크가 버전을 맞추는 패키지를 단독으로 올리는 PR은 이유와 함께 목록만 보고하고, 닫을지는 소유자가 정한다.
-7. PR을 올린 뒤 리뷰 1라운드. 맥락 없는 리뷰어가 lockfile diff와 PR 본문을 SUP 항목으로만 보고 PR 코멘트로 남긴다. blocker·major가 나오면 그 패키지를 빼고 한 번만 다시 올린다. 그래도 남으면 PR 본문 맨 위에 **"머지 보류: 이유"** 를 적고 소유자에게 넘긴다. 서브에이전트를 쓸 수 없으면 PR에 "리뷰 미실행"이라고 적는다.
+7. PR을 올린 뒤 리뷰 1라운드. 맥락 없는 리뷰어가 lockfile diff와 PR 본문을 SUP 항목으로만 보고 PR 코멘트로 남긴다. 본문의 표를 믿지 않고 `lock-age.mjs`를 직접 돌린다. blocker·major가 나오면 한 번만 고친다: 그 패키지를 빼고 4의 검사와 `npm ci`·`check_cmd`를 다시 통과시킨 뒤, **같은 브랜치에 새 커밋**으로 올리고 본문의 표와 수를 고친다. 다시 리뷰하지는 않는다. 패키지를 빼서 해결되지 않는 지적이면 PR 본문 맨 위에 **"머지 보류: 이유"** 를 적고 소유자에게 넘긴다. 서브에이전트를 쓸 수 없으면 PR에 "리뷰 미실행"이라고 적는다.
 8. 머지는 소유자가 한다.

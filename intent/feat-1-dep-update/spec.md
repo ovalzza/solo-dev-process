@@ -10,7 +10,7 @@ Intent: ./intent.md. Status: accepted   <!-- draft | accepted -->
 - **R-6** `check_cmd`를 돌리고 PR을 하나만 유지한다. 못 돌린 것은 PR에 적는다. 대체된 Dependabot PR은 닫는다. 머지는 소유자.
 - **R-7** `dep_update`가 `auto`면 하루 한 번 예약이 돌고, 지난 하루에 `main` 변경이 있거나 주간 요일일 때만 진행한다. 의존성 업데이트 PR의 머지는 변경으로 세지 않는다. 직접 요청하면 이 판단을 건너뛴다.
 - **R-8** 공개 저장소에는 닿는 취약점의 세부를 쓰지 않는다.
-- **R-9** dev-workflow §15의 예외 (a)는 "런타임에서 닿는 critical·high"로 좁힌다.
+- **R-9** dev-workflow §15의 예외 (a)는 "실제로 닿는 critical·high"로 좁힌다.
 
 ## Out of scope
 보안 체크리스트 항목 추가(별도 PR, 0.4.1), npm 외 패키지 매니저의 자동 공개일 검사, 프로젝트별 예약 등록과 Dependabot 설정 변경.
