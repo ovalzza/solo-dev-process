@@ -4,18 +4,26 @@
 
 ## 현재 상태 (2026-12-28)
 
-- `main`은 0.3.1. 진행 중인 작업은 없다.
-- 마지막 작업은 FIX-1(PR #1): `scripts/docs-only.mjs`가 보호 경로 변경을 놓치던 문제를 고치고 테스트를 추가했다. 설계 결정은 PR 본문에 있다. 다음 FIX 번호는 FIX-2.
+- 0.4.0(FEAT-1, `dep-update` 스킬)까지 반영. 설계는 `intent/feat-1-dep-update/`와 `docs/decisions.md` D-14. 다음 FEAT 번호는 FEAT-2.
+- 그 앞 작업은 FIX-1(PR #1): `scripts/docs-only.mjs`가 보호 경로 변경을 놓치던 문제를 고치고 테스트를 추가했다. 설계 결정은 PR 본문에 있다. 다음 FIX 번호는 FIX-2.
 - 검증 명령: `node --test && claude plugin validate .`
 - 이 저장소의 버그는 보안 관련이라도 보안 권고·비공개 포크 없이 일반 FIX PR로 처리한다(소유자 결정, 혼자 쓰는 플러그인이라서). 다른 프로젝트에는 `security-checklist`의 공개 범위 규칙을 그대로 쓴다.
 - `gh`와 푸시는 `ovalzza` 계정으로 한다.
 
 ## FIX-1 마무리
 
-- [ ] 이 플러그인을 쓰는 프로젝트(확인 당시 3곳, 모두 0.3.0)를 0.3.1로 업데이트. 각 프로젝트 폴더에서 `claude plugin marketplace update ovalzza` 뒤 `claude plugin update solo-dev-process@ovalzza --scope project`
+- [ ] 이 플러그인을 쓰는 프로젝트(확인 당시 3곳, 모두 0.3.0)를 최신 버전으로 업데이트. 각 프로젝트 폴더에서 `claude plugin marketplace update ovalzza` 뒤 `claude plugin update solo-dev-process@ovalzza --scope project`
 - [ ] 이 플러그인을 쓰는 프로젝트의 `docs/smells.md`에 open으로 남은 S-6(`docs-only.mjs` 항목)을 resolved로 변경. PR #1에서 고쳤다
 - [ ] 이 저장소의 보안 권고 초안 GHSA-cg9r-5963-ccqr을 공개하지 않고 닫기
 - [ ] 원격 브랜치 `fix-1/docs-only-paths` 삭제
+
+## FEAT-1 마무리 (0.4.0 머지 뒤)
+
+- [ ] `v0.4.0` 태그를 만든다(README의 예약 프롬프트가 태그를 가리킨다)
+- [ ] 플러그인을 쓰는 프로젝트마다: Dependabot security updates 끄기(알림은 유지), `AGENTS.md`에 `dep_update` 추가, `docs/security.md`에 "의존성 예외" 표 추가, `REVIEW.md`에 의존성 PR 리뷰 범위 추가
+- [ ] 한 프로젝트에 예약 작업을 등록해 "Run now"로 시험한 뒤 나머지에 등록. 클라우드에서 Dependabot 알림을 읽을 수 있는지 함께 확인하고 README의 "확인 필요"를 고친다
+- [ ] EAS Build의 npm 버전과 `npm ci` 동작 확인
+- [ ] 보안 체크리스트 보강을 별도 PR(0.4.1)로: SUP-3·LOG-3·DATA-8·INJ-9 보강, SUP-12(프레임워크가 버전을 맞추는 패키지의 단독 메이저 업그레이드 PR은 머지하지 않음), INJ-10(CSV·XLSX 내보내기의 수식 셀), MOB-6(잠금 화면·위젯·알림 미리보기·OS 백업에 나오는 것) 추가
 
 ## 후속 FIX 후보
 
