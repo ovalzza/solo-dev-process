@@ -244,3 +244,16 @@ test('AC-16 docsPaths stays case-sensitive', (t) => {
   assertExit(r, 1);
   assertOutput(r, 'Docs/a.txt');
 });
+
+for (const [ac, label, config, file] of [
+  // APFS folds U+FB06 to "st", which changes the length.
+  ['AC-17', 'a multi-character fold of a protected path', '{"protectedPaths":["infra/staging/**"]}', 'infra/\uFB06aging/x.md'],
+  // HFS+ ignores U+200C when comparing names.
+  ['AC-18', 'a protected name with an ignorable character', null, 'AGENTS\u200C.md'],
+  // Folding turns ß into "ss", which `?` cannot match, so the unfolded comparison must stay.
+  ['AC-19', 'a path that only matches `?` before folding', '{"protectedPaths":["ma?e/**"]}', 'ma\u00DFe/x.md'],
+]) {
+  test(`${ac} adding ${label} is refused`, (t) => {
+    assertProtected(run(t, { config, stage: ({ addBlob }) => addBlob(file) }), file);
+  });
+}

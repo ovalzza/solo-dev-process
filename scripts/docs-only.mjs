@@ -32,8 +32,18 @@ const matches = (globs, flags) => {
 // Filesystems such as macOS's treat case and normalization variants as the same file.
 // Only protected paths are widened; doing so for docsPaths would let more files through.
 const nfc = (s) => s.normalize('NFC');
-const matchesProtected = matches(cfg.protectedPaths.map(nfc), 'isu');
-const isProtected = (f) => matchesProtected(nfc(f));
+// Regex case-insensitivity maps one character to one, so it misses APFS's multi-character
+// folds (ß = ss) and the characters HFS+ ignores. Folding changes lengths, which can break
+// `?` patterns, so it adds to the plain comparison instead of replacing it.
+const fold = (s) => nfc(nfc(s).replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+  .toLowerCase().toUpperCase().toLowerCase());
+const protectedBy = (normalize) => {
+  const match = matches(cfg.protectedPaths.map(normalize), 'isu');
+  return (f) => match(normalize(f));
+};
+const plainProtected = protectedBy(nfc);
+const foldProtected = protectedBy(fold);
+const isProtected = (f) => plainProtected(f) || foldProtected(f);
 const isDocs = matches(cfg.docsPaths);
 const guarded = files.filter(isProtected);
 if (guarded.length) {
