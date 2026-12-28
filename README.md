@@ -91,7 +91,9 @@ PR 8개마다 ─ arch-review: 구조 점검 → "지금 REF" 자동 착수 (문
 
 ### 의존성
 
-새로 들이거나 올리는 라이브러리 버전은 공개된 지 30일(`dep_min_age_days`) 이상이어야 한다. 구버전에 영향 있는 취약점이 있거나, 작업을 막는 버그가 새 버전에서만 고쳐졌거나, 플랫폼이 요구할 때만 예외로 쓰고, 정확한 버전 고정·릴리스 diff 확인·PR 기록을 남긴다. 설치 전에 패키지가 의도한 그것인지(에이전트가 지어낸 이름이 아닌지)도 확인한다. 간접 의존성은 패키지 매니저의 최소 공개 경과일 설정으로 막는다.
+새로 들이거나 올리는 라이브러리 버전은 공개된 지 30일(`dep_min_age_days`) 이상이어야 한다. 지금 버전에 실제로 닿는 critical·high 취약점이 있거나, 작업을 막는 버그가 새 버전에서만 고쳐졌거나, 플랫폼이 요구할 때만 예외로 쓰고, 정확한 버전 고정·릴리스 diff 확인·PR 기록을 남긴다. 설치 전에 패키지가 의도한 그것인지(에이전트가 지어낸 이름이 아닌지)도 확인한다. 간접 의존성은 패키지 매니저의 최소 공개 경과일 설정으로 막는다.
+
+올리는 일은 Dependabot PR 대신 `dep-update` 스킬이 한다. 지금 버전 범위 안에서 30일이 지난 버전으로만 lockfile을 갱신하고, 남은 취약점을 "닿음 / 닿지 않음"으로 나눠 PR 하나로 올린다. 실제로 닿는 critical·high를 고치는 버전만 30일 미만이어도 PR에 넣고, 소유자의 머지로 승인한다. "의존성 업데이트 해 줘"로 직접 부르거나 [정기 실행](#의존성-업데이트-정기-실행)을 켠다.
 
 결정 이유는 [`docs/decisions.md`](docs/decisions.md)에 있다.
 
@@ -104,6 +106,7 @@ PR 8개마다 ─ arch-review: 구조 점검 → "지금 REF" 자동 착수 (문
 | `skills/handoff/` | 스킬 | 인계 절("현재 상태와 다음 작업") 갱신 |
 | `skills/finish-branch/` | 스킬 | 머지 후 정리, 아키텍처 점검 문서 REF 자동 머지 판단 |
 | `skills/arch-review/` | 스킬 | 아키텍처·보안 정기 점검, REF·보안 FIX 판정, 자동 착수 |
+| `skills/dep-update/` | 스킬 | 30일 규칙을 지키는 의존성 업데이트 절차, 정기 실행 판단 |
 | `skills/security-checklist/` | 스킬 | 보안 체크리스트, 정기 보안 점검 절차, 체크리스트 갱신 절차 |
 | `agents/implementer.md` | 서브에이전트 | Sonnet 구현자 |
 | `agents/reviewer.md` | 서브에이전트 | Opus 독립 리뷰어(3패스, 신뢰도), 아키텍처 점검자 |
@@ -111,9 +114,10 @@ PR 8개마다 ─ arch-review: 구조 점검 → "지금 REF" 자동 착수 (문
 | `commands/check-intent.md` | 명령 | `/solo-dev-process:check-intent` — intent·spec·plan·diff 대조 |
 | `hooks/hooks.json` + `scripts/session-context.mjs` | 훅 | 세션 시작·재개·압축 뒤 인계 절 주입, 아키텍처 점검 시기 알림, 보안 체크리스트 갱신 기한 알림 |
 | `scripts/docs-only.mjs` | 스크립트 | diff가 문서만이고 보호 경로를 건드리지 않는지 판정(자동 머지 조건) |
+| `scripts/lock-age.mjs` | 스크립트 | 두 npm lockfile을 비교해 바뀐 버전의 공개일과 해시를 레지스트리와 대조하고, 기준 미만이거나 확인되지 않으면 거부 |
 | `scaffold/` | 뼈대 | 저장소마다 한 번 복사하는 파일 |
 
-훅과 스크립트는 저장소에 `.claude/solo-dev.json`이 있을 때만 동작한다. 플러그인을 전역으로 켜 둬도 다른 저장소에는 영향이 없다. 외부 네트워크에 접속하지 않는다. 훅은 Node.js가 필요하다.
+훅과 스크립트는 저장소에 `.claude/solo-dev.json`이 있을 때만 동작한다. 플러그인을 전역으로 켜 둬도 다른 저장소에는 영향이 없다. 단 `lock-age.mjs`는 `dep-update` 스킬이 직접 부르는 것이라 이 파일과 상관없이 동작하고, 공개일을 확인하려고 npm 레지스트리를 조회한다(`npm view`). 나머지는 외부 네트워크에 접속하지 않는다. 훅은 Node.js가 필요하다.
 
 ## 설치
 
@@ -147,8 +151,8 @@ Claude Code에서:
 3. `dep_check`가 `eslint`면 폴더별 `no-restricted-imports` 규칙을 넣고 `docs/architecture.md`의 모듈 표와 맞춘다. 폴더 index import(`../module`)도 막히는지 확인한다.
 4. `docs/architecture.md`의 `last-arch-review` 표시를 현재 `main` sha로 채운다(첫 점검을 바로 할 거면 arch-review 스킬로).
 5. `docs/security.md`의 해당 영역, 신뢰 경계·비밀값 위치, 민감 영역, 공개 여부를 채운다. 첫 정기 점검이 전체 보안 점검이 된다.
-6. GitHub 저장소 설정에서 Dependabot 알림을 켠다. 공개 저장소면 secret scanning·push protection도 켠다(개인 계정의 비공개 저장소에서는 쓸 수 없다).
-7. 패키지 매니저에 최소 공개 경과일을 설정한다: npm 11.10 이상은 `.npmrc`에 `min-release-age=30`, pnpm은 `minimumReleaseAge: 43200`(분).
+6. GitHub 저장소 설정에서 Dependabot alerts와 malware alerts를 켜고 **Dependabot security updates는 끈다**(30일 규칙을 지키지 않는 PR을 연다. 업데이트는 `dep-update` 스킬이 한다). 공개 저장소면 secret scanning·push protection도 켠다(개인 계정의 비공개 저장소에서는 쓸 수 없다).
+7. 패키지 매니저에 최소 공개 경과일을 설정한다: npm 11.10 이상은 `.npmrc`에 `min-release-age=30`, pnpm은 `minimumReleaseAge: 43200`(분). 11.10보다 낮은 npm은 이 설정을 무시하므로 로컬·CI의 npm 버전을 확인한다. `npx <pkg>@latest`도 이 설정을 따라 30일이 지난 가장 최근 버전을 실행한다.
 8. `.gitignore`에 `.claude/worktrees/`를 넣는다.
 
 ### 프로세스 설정 (`AGENTS.md`)
@@ -163,9 +167,50 @@ Claude Code에서:
 | `release` | 설명 | 릴리스 방식. 항상 요청 시에만 |
 | `dep_check` | `eslint` / `dependency-cruiser` / `n/a` | 의존 방향 검사 도구 |
 | `dep_min_age_days` | 숫자(기본 30) | 새로 들이거나 올리는 의존성 버전의 최소 공개 경과 일수 |
+| `dep_update` | `manual`(기본) / `auto` | 의존성 업데이트를 요청할 때만 할지, 정기 실행도 할지 |
 | `sec_scan_cmd` | 명령 / `n/a` | 정기 보안 점검의 의존성·비밀값 스캔 |
 | `arch_review_every` | 숫자(기본 8) | 점검 주기(머지된 PR 수) |
 | `docs_lang` | 설명 | 문서·코드·커밋 언어 |
+
+## 의존성 업데이트 정기 실행
+
+Claude 클라우드 예약 작업으로 돌린다. 컴퓨터가 꺼져 있어도 실행된다. 하루 한 번, 코드가 바뀌지 않았어도 점검한다. 새 취약점은 코드와 상관없이 공개되기 때문이다.
+
+- 취약점을 고치는 갱신이 있으면 그날 PR을 올리거나 열린 PR을 교체한다.
+- 단순 버전 갱신은 매주 정한 요일에 모아 올린다.
+- 둘 다 없으면 PR 없이 끝난다.
+
+코드 변경은 다음 점검에 함께 들어가므로 머지 트리거는 쓰지 않는다. 머지마다 세션이 떠서 하루 한 번을 지킬 수 없다.
+
+예약은 프로젝트마다 따로 만든다. **자동 실행이 필요 없는 프로젝트에는 만들지 않으면 되고**, 그러면 매일 점검도 없다. 이미 만든 예약을 멈추려면 예약 작업 화면에서 끄거나 지운다. `dep_update`를 `manual`로만 바꾸면 업데이트는 하지 않지만 확인용 세션은 매일 뜬다.
+
+**준비 (프로젝트마다)**
+
+1. 저장소 `AGENTS.md`의 `dep_update`를 `auto`로 바꾼다.
+2. 클라우드 환경의 네트워크에서 패키지 매니저 접속을 허용한다(기본값). 설정 스크립트로 npm 11.17 이상을 정확한 버전으로 설치한다(예: `npm install -g npm@12.2.2`). 11.10보다 낮으면 최소 공개 경과일이, 11.17보다 낮으면 예외 패키지만 푸는 옵션이 무시되어 스킬이 실행을 멈춘다.
+3. Claude Code에서 `/schedule`로 아래 작업을 만든다. cron은 `0 5 * * *`(매일 05:00 UTC). `v0.4.0`은 쓰려는 플러그인 버전 태그로 바꾼다.
+
+```text
+이 저장소의 의존성 업데이트 정기 실행이다. 단순 갱신을 올리는 주간 요일은 월요일(UTC)이다.
+https://raw.githubusercontent.com/ovalzza/solo-dev-process/v0.4.0/ 아래의
+skills/dep-update/SKILL.md, skills/dev-workflow/SKILL.md, skills/security-checklist/SKILL.md,
+agents/reviewer.md, scripts/lock-age.mjs 를
+저장소 밖 임시 폴더에 받고, dep-update 스킬의 절차를 0번부터 따른다.
+스킬의 ${CLAUDE_PLUGIN_ROOT}/scripts/lock-age.mjs 는 받은 파일로 바꿔 실행한다.
+파일을 하나라도 받지 못하면 아무것도 바꾸지 말고 끝낸다.
+브랜치는 deps/YYYY-MM-DD 로 푸시한다. 머지하지 않는다. 리뷰어는 agents/reviewer.md를 역할로 쓴다.
+```
+
+파일을 따로 받는 이유: 클라우드 세션은 저장소 `.claude/settings.json`에 적은 마켓플레이스를 불러오지 않아 플러그인 스킬이 뜨지 않는다. 태그로 고정하면 플러그인이 바뀌어도 무인 실행의 동작이 갑자기 바뀌지 않는다.
+
+4. "Run now"로 한 번 시험하고 PR이나 실행 결과를 확인한다.
+
+**확인 필요 (아직 시험하지 못한 것)**
+
+- 클라우드 세션에서 Dependabot 알림 API를 읽을 수 있는지. 못 읽으면 PR에 "확인 못 함"으로 나온다. 취약점은 `npm audit`으로도 매일 확인한다.
+- EAS Build 같은 외부 CI의 `npm ci`가 lockfile에 이미 있는 30일 미만 버전을 거부하는지. npm 12.2.2로 로컬에서 확인했을 때는 거부하지 않았다. 확인 방법: 빌드 로그에서 npm 버전과 `npm ci` 단계에 `ETARGET`이 있는지 본다.
+
+시뮬레이터가 필요한 E2E는 클라우드에서 돌지 않는다. PR에 "E2E 미실행"이 있으면 머지 전에 로컬에서 돌린다.
 
 ## 이 플러그인을 쓰지 말아야 할 때
 
@@ -179,7 +224,7 @@ Claude Code에서:
 
 - 형식 확인: `claude plugin validate .`
 - 테스트: `node --test`
-- 동작 확인: `scaffold/`를 복사한 임시 git 저장소에서 `claude --plugin-dir <이 폴더>`로 열고, 스킬 6개·에이전트 3개·명령 1개가 뜨는지, 세션 시작 때 인계 절이 들어오는지 본다.
+- 동작 확인: `scaffold/`를 복사한 임시 git 저장소에서 `claude --plugin-dir <이 폴더>`로 열고, 스킬 7개·에이전트 3개·명령 1개가 뜨는지, 세션 시작 때 인계 절이 들어오는지 본다.
 - 현재 상태, 남은 작업, 검토할 것: [`docs/roadmap.md`](docs/roadmap.md)
 
 ## 참고한 곳
