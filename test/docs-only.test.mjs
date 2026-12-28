@@ -12,7 +12,9 @@ const UNREADABLE = '.claude/solo-dev.json을 읽지 못함';
 
 // Builds a repo whose `base` branch holds `files` (plus the config), applies `change`
 // as one commit on top, and runs the script against `base`.
-function run(t, { config = CONFIG, files = {}, change }) {
+// `stage` edits the index directly, for entries the filesystem would not keep as given.
+// `from` runs the script from that subdirectory, located by CLAUDE_PROJECT_DIR or by cwd alone.
+function run(t, { config = CONFIG, files = {}, setup, change, stage, from = '', projectDirEnv = true }) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-only-'));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const repo = path.join(tmp, 'repo');
@@ -36,25 +38,37 @@ function run(t, { config = CONFIG, files = {}, change }) {
     fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
     fs.writeFileSync(path.join(repo, file), content);
   };
-  const commit = () => { git('add', '-A'); git('commit', '-q', '--allow-empty', '-m', 'c'); };
+  const commit = (extra) => {
+    git('add', '-A');
+    extra?.();
+    git('commit', '-q', '--allow-empty', '-m', 'c');
+  };
+  const gitlink = (file, sha) => git('update-index', '--add', '--cacheinfo', `160000,${sha},${file}`);
+  // Passed on stdin because macOS git rewrites NFD arguments to NFC.
+  const addBlob = (file) => {
+    const sha = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: repo, env, input: 'x\n', encoding: 'utf8' }).trim();
+    execFileSync('git', ['update-index', '-z', '--index-info'], { cwd: repo, env, input: `100644 ${sha}\t${file}\0` });
+  };
 
   git('init', '-q');
   if (config !== null) write('.claude/solo-dev.json', config);
   for (const [file, content] of Object.entries(files)) write(file, content);
-  commit();
+  commit(() => setup?.({ gitlink, mkdir: (dir) => fs.mkdirSync(path.join(repo, dir), { recursive: true }) }));
   git('branch', 'base');
-  if (change) {
-    change({
-      write,
-      remove: (file) => fs.rmSync(path.join(repo, file)),
-      rename: (from, to) => {
-        fs.mkdirSync(path.dirname(path.join(repo, to)), { recursive: true });
-        git('mv', from, to);
-      },
-    });
-    commit();
-  }
-  return spawnSync(process.execPath, [SCRIPT, 'base'], { cwd: repo, env, encoding: 'utf8' });
+  change?.({
+    write,
+    git,
+    remove: (file) => fs.rmSync(path.join(repo, file)),
+    rename: (source, to) => {
+      fs.mkdirSync(path.dirname(path.join(repo, to)), { recursive: true });
+      git('mv', source, to);
+    },
+  });
+  if (change || stage) commit(() => stage?.({ addBlob, gitlink }));
+  const cwd = path.join(repo, from);
+  if (projectDirEnv) env.CLAUDE_PROJECT_DIR = cwd;
+  else delete env.CLAUDE_PROJECT_DIR;
+  return spawnSync(process.execPath, [SCRIPT, 'base'], { cwd, env, encoding: 'utf8' });
 }
 
 const renameCase = (t, from, to) => run(t, {
@@ -166,3 +180,67 @@ for (const dir of ['public', '.claude']) {
     });
   }
 }
+
+const assertProtected = (result, file) => {
+  assertExit(result, 1);
+  assertOutput(result, `(소유자 머지):\n  ${file}\n`);
+};
+
+for (const file of ['sub/agents.md', '.Claude/skills/x/SKILL.md', 'docs/Security.md', 'sub/AGENT\u017F.md']) {
+  test(`AC-12 adding ${file}, a case variant of a protected path, is refused`, (t) => {
+    assertProtected(run(t, { stage: ({ addBlob }) => addBlob(file) }), file);
+  });
+}
+
+for (const [label, pattern, name] of [['an NFD name', 'NFC', 'NFD'], ['an NFC name under an NFD pattern', 'NFD', 'NFC']]) {
+  test(`AC-13 adding ${label} under a protected path is refused`, (t) => {
+    const file = `${'가'.normalize(name)}/x.md`;
+    const config = JSON.stringify({ protectedPaths: [`${'가'.normalize(pattern)}/**`] });
+    assertProtected(run(t, { config, stage: ({ addBlob }) => addBlob(file) }), file);
+  });
+}
+
+const SUBMODULE = '.claude/skills/v';
+const movePointer = (t, { files = {}, localConfig }) => run(t, {
+  files: { 'docs/a.md': 'one\n', ...files },
+  setup: ({ gitlink, mkdir }) => {
+    mkdir(SUBMODULE);
+    gitlink(SUBMODULE, '1'.repeat(40));
+  },
+  change: ({ write, git }) => {
+    if (localConfig) git('config', ...localConfig);
+    write('docs/a.md', 'two\n');
+  },
+  stage: ({ gitlink }) => gitlink(SUBMODULE, '2'.repeat(40)),
+});
+
+test('AC-14 a submodule pointer change hidden by .gitmodules is refused', (t) => {
+  const gitmodules = `[submodule "v"]\n\tpath = ${SUBMODULE}\n\turl = ./v\n\tignore = all\n`;
+  assertProtected(movePointer(t, { files: { '.gitmodules': gitmodules } }), SUBMODULE);
+});
+
+test('AC-14 a submodule pointer change hidden by local git config is refused', (t) => {
+  assertProtected(movePointer(t, { localConfig: ['diff.ignoreSubmodules', 'all'] }), SUBMODULE);
+});
+
+for (const projectDirEnv of [true, false]) {
+  for (const changed of ['public/p.md', 'docs/a.md']) {
+    const how = projectDirEnv ? 'CLAUDE_PROJECT_DIR' : 'cwd';
+    test(`AC-15 running from a subdirectory (${how}) with ${changed} changed is refused`, (t) => {
+      const r = run(t, {
+        files: { 'docs/a.md': 'one\n', 'public/p.md': 'one\n' },
+        change: ({ write }) => write(changed, 'two\n'),
+        from: 'docs',
+        projectDirEnv,
+      });
+      assertExit(r, 1);
+      assert.equal(r.stdout, '저장소 최상위에서 실행해야 함(지금 위치: docs/)\n');
+    });
+  }
+}
+
+test('AC-16 docsPaths stays case-sensitive', (t) => {
+  const r = run(t, { change: ({ write }) => write('Docs/a.txt', 'x\n') });
+  assertExit(r, 1);
+  assertOutput(r, 'Docs/a.txt');
+});

@@ -48,7 +48,7 @@ export function loadConfig(root) {
   }
 }
 
-export function globToRegExp(glob) {
+export function globToRegExp(glob, flags = 's') {
   let re = '';
   for (let i = 0; i < glob.length; i++) {
     const ch = glob[i];
@@ -65,5 +65,5 @@ export function globToRegExp(glob) {
       re += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
     }
   }
-  return new RegExp(`^${re}$`, 's');
+  return new RegExp(`^${re}$`, flags);
 }

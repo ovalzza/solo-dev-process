@@ -7,18 +7,33 @@ import { execFileSync } from 'node:child_process';
 import { DEFAULTS, globToRegExp, loadConfig, projectRoot } from './lib.mjs';
 
 const root = projectRoot();
+// From a subdirectory the project config is missed and diff.relative can drop changes.
+const prefix = execFileSync('git', ['rev-parse', '--show-prefix'], { cwd: root, encoding: 'utf8' }).replace(/\n$/, '');
+if (prefix) {
+  console.log(`저장소 최상위에서 실행해야 함(지금 위치: ${prefix})`);
+  process.exit(1);
+}
 const cfg = loadConfig(root) || DEFAULTS;
 if (cfg._error) {
   console.log(`설정을 읽지 못해 자동 머지 불가(소유자 머지):\n  ${cfg._error}`);
   process.exit(1);
 }
 const base = process.argv[2] || `origin/${cfg.mainBranch}`;
-// --no-renames lists the old path of a rename too; -z keeps git from escaping non-ASCII paths.
-const files = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', `${base}...HEAD`], { cwd: root, encoding: 'utf8' })
+// --no-renames lists the old path of a rename too; -z keeps git from escaping non-ASCII paths;
+// --ignore-submodules=none keeps local or .gitmodules settings from hiding a pointer change.
+const diffArgs = ['diff', '--name-only', '--no-renames', '--ignore-submodules=none', '-z', `${base}...HEAD`];
+const files = execFileSync('git', diffArgs, { cwd: root, encoding: 'utf8' })
   .split('\0').filter(Boolean);
 if (files.length === 0) { console.log('변경 파일 없음'); process.exit(1); }
-const matches = (globs) => { const res = globs.map(globToRegExp); return (f) => res.some((re) => re.test(f)); };
-const isProtected = matches(cfg.protectedPaths);
+const matches = (globs, flags) => {
+  const res = globs.map((g) => globToRegExp(g, flags));
+  return (f) => res.some((re) => re.test(f));
+};
+// Filesystems such as macOS's treat case and normalization variants as the same file.
+// Only protected paths are widened; doing so for docsPaths would let more files through.
+const nfc = (s) => s.normalize('NFC');
+const matchesProtected = matches(cfg.protectedPaths.map(nfc), 'isu');
+const isProtected = (f) => matchesProtected(nfc(f));
 const isDocs = matches(cfg.docsPaths);
 const guarded = files.filter(isProtected);
 if (guarded.length) {
