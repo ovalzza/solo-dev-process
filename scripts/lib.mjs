@@ -30,6 +30,14 @@ export function loadConfig(root) {
   if (!fs.existsSync(file)) return null;
   try {
     const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (cfg === null || typeof cfg !== 'object' || Array.isArray(cfg)) throw new Error('최상위는 객체여야 함');
+    // A wrong type would otherwise silently drop the paths the project meant to guard.
+    for (const key of ['protectedPaths', 'docsPaths']) {
+      const v = cfg[key];
+      if (v !== undefined && !(Array.isArray(v) && v.every((s) => typeof s === 'string'))) {
+        throw new Error(`${key}는 문자열 배열이어야 함`);
+      }
+    }
     return {
       ...DEFAULTS,
       ...cfg,
@@ -40,7 +48,7 @@ export function loadConfig(root) {
   }
 }
 
-export function globToRegExp(glob) {
+export function globToRegExp(glob, flags = 's') {
   let re = '';
   for (let i = 0; i < glob.length; i++) {
     const ch = glob[i];
@@ -57,5 +65,5 @@ export function globToRegExp(glob) {
       re += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
     }
   }
-  return new RegExp(`^${re}$`);
+  return new RegExp(`^${re}$`, flags);
 }
