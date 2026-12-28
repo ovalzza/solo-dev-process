@@ -20,7 +20,7 @@
 ## FEAT-1 마무리 (열린 PR을 모두 머지한 뒤)
 
 - [ ] `v0.4.2` 태그를 만든다(README의 예약 프롬프트가 태그를 가리킨다)
-- [ ] 플러그인을 쓰는 프로젝트마다: Dependabot security updates 끄기(알림은 유지), `AGENTS.md`에 `dep_update` 추가, `docs/security.md`에 "의존성 예외" 표 추가, `REVIEW.md`에 의존성 PR 리뷰 범위 추가
+- [ ] 플러그인을 쓰는 프로젝트마다: Dependabot security updates 끄기(알림은 유지), `AGENTS.md`에 `dep_update` 추가, `docs/security.md`에 "의존성 예외" 표 추가, `REVIEW.md`에 의존성 PR 리뷰 범위와 새 패스 3 옮기기, `docs/smells.md`에 재발견을 세는 규칙 옮기기
 - [ ] 한 프로젝트에 예약 작업을 등록해 "Run now"로 시험한 뒤 나머지에 등록. 클라우드에서 Dependabot 알림을 읽을 수 있는지 함께 확인하고 README의 "확인 필요"를 고친다
 - [ ] EAS Build의 npm 버전과 `npm ci` 동작 확인
 
