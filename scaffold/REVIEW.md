@@ -23,7 +23,7 @@
 
 ## 건너뛰기
 
-- 문서만 바뀐 PR은 리뷰하지 않는다. **단 보호 경로**(`AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, `docs/security.md`, `.claude/**`, `.github/**`와 `.claude/solo-dev.json`의 `protectedPaths`)**가 바뀐 PR은 리뷰한다.** 이때는 리뷰·보안 기준, 사람 확인 범위, 자동 머지 조건, 도구 권한을 약하게 만드는지 보고, 약하게 만들면 `NEEDS_OWNER`.
+- 문서만 바뀐 PR은 리뷰하지 않는다. **단 보호 경로**(`AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, `docs/security.md`, `.claude/**`, `.github/**`와 `.claude/solo-dev.json`의 `protectedPaths`)**가 바뀐 PR과, 안 쓴다고 보고 파일을 지우는 PR은 리뷰한다.** 뒤의 것은 앱이나 배포가 그 파일을 읽지 않는지 확인한다. 보호 경로가 바뀐 PR은 리뷰·보안 기준, 사람 확인 범위, 자동 머지 조건, 도구 권한을 약하게 만드는지 보고, 약하게 만들면 `NEEDS_OWNER`.
 - lockfile만 바뀐 의존성 업데이트 PR(`deps: …`)은 SUP 항목만 1라운드 본다: `package.json`이 그대로인지, 플러그인의 `lock-age.mjs`를 직접 돌려 거부된 것이 없는지(본문의 표만 믿지 않는다. 못 돌리면 "직접 확인 못 함"이라고 쓴다), 남은 취약점의 "닿지 않음" 근거가 맞는지.
 - 생성된 파일(<프로젝트별 경로>)은 diff를 보지 않고, 생성 원본만 본다.
 
