@@ -21,7 +21,7 @@ description: solo-dev-process를 쓰는 저장소의 공통 개발 프로세스.
 | `release` | 설명 | 릴리스 방식(예: EAS, `release` 브랜치 + annotated 태그). 릴리스는 항상 요청받을 때만 |
 | `dep_check` | `eslint` / `dependency-cruiser` / `n/a` | 의존 방향 검사 도구 (§11) |
 | `dep_min_age_days` | 숫자(기본 30) | 새로 들이거나 올리는 의존성 버전의 최소 공개 경과 일수 (§15) |
-| `dep_update` | `manual`(기본) / `auto` | 의존성 업데이트 실행 방식. `auto`는 클라우드 예약 작업이 하루 한 번 점검한다. 취약점을 고치는 갱신은 그날, 단순 갱신은 주 1회 PR로 올린다. 자동 실행을 원하지 않으면 예약을 만들지 않는다 (§15, `dep-update` 스킬) |
+| `dep_update` | `auto`(기본) / `manual` | 의존성 업데이트 실행 방식. `manual`은 요청할 때만 한다. `auto`는 클라우드 예약 작업이 하루 한 번 점검한다. 취약점을 고치는 갱신은 그날, 단순 갱신은 주 1회 PR로 올린다. 자동 실행을 원하지 않으면 예약을 만들지 않는다 (§15, `dep-update` 스킬) |
 | `sec_scan_cmd` | 명령 또는 `n/a` | 정기 보안 점검에서 돌리는 의존성·비밀값 스캔(예: `npm audit --audit-level=high`) (§14) |
 | `arch_review_every` | 숫자(기본 8) | 마지막 아키텍처 점검 뒤 머지된 PR 수가 이만큼이면 점검 |
 | `docs_lang` | 예: 문서 한국어, 코드·주석·커밋 영어 | 문서 언어 |
