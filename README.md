@@ -148,6 +148,7 @@ Claude Code에서:
    - `docs/backlog.md`, `docs/milestones.md`, `docs/smells.md`, `docs/architecture.md`, `docs/security.md`
    - `.claude/solo-dev.json`(경로가 다르면 고친다. 예: `"handoffFile": "docs/Milestones.md"`)
 2. `AGENTS.md`의 프로세스 설정 표를 채우고, 기존 지침에서 공통 프로세스와 겹치는 부분을 지운다. 프로젝트 고유 규칙만 남긴다.
+   - **`dep_update`는 에이전트가 정하지 않고 소유자에게 꼭 묻는다:** "의존성을 클라우드 예약으로 매일 자동 점검할까요(`auto`), 요청할 때만 할까요(`manual`)?" `auto`면 아래 "의존성 업데이트 정기 실행"대로 예약까지 만들고, `manual`이면 만들지 않는다. 설정과 예약이 어긋나지 않게 한다.
 3. `dep_check`가 `eslint`면 폴더별 `no-restricted-imports` 규칙을 넣고 `docs/architecture.md`의 모듈 표와 맞춘다. 폴더 index import(`../module`)도 막히는지 확인한다.
 4. `docs/architecture.md`의 `last-arch-review` 표시를 현재 `main` sha로 채운다(첫 점검을 바로 할 거면 arch-review 스킬로).
 5. `docs/security.md`의 해당 영역, 신뢰 경계·비밀값 위치, 민감 영역, 공개 여부를 채운다. 첫 정기 점검이 전체 보안 점검이 된다.
@@ -167,7 +168,7 @@ Claude Code에서:
 | `release` | 설명 | 릴리스 방식. 항상 요청 시에만 |
 | `dep_check` | `eslint` / `dependency-cruiser` / `n/a` | 의존 방향 검사 도구 |
 | `dep_min_age_days` | 숫자(기본 30) | 새로 들이거나 올리는 의존성 버전의 최소 공개 경과 일수 |
-| `dep_update` | `auto`(기본) / `manual` | 정기 실행도 할지, 의존성 업데이트를 요청할 때만 할지. 정기 실행은 예약을 만들어야 시작한다 |
+| `dep_update` | `auto` / `manual` (적용할 때 소유자에게 묻는다. 없으면 `auto`) | 정기 실행도 할지, 의존성 업데이트를 요청할 때만 할지. 정기 실행은 예약을 만들어야 시작한다 |
 | `sec_scan_cmd` | 명령 / `n/a` | 정기 보안 점검의 의존성·비밀값 스캔 |
 | `arch_review_every` | 숫자(기본 8) | 점검 주기(머지된 PR 수) |
 | `docs_lang` | 설명 | 문서·코드·커밋 언어 |
@@ -186,7 +187,7 @@ Claude 클라우드 예약 작업으로 돌린다. 컴퓨터가 꺼져 있어도
 
 **준비 (프로젝트마다)**
 
-1. 저장소 `AGENTS.md`의 `dep_update`가 `manual`이 아닌지 확인한다(기본은 `auto`).
+1. 저장소 `AGENTS.md`의 `dep_update`를 `auto`로 적는다.
 2. 클라우드 환경의 네트워크에서 패키지 매니저 접속을 허용한다(기본값). 기본 환경의 npm은 10.9.9였으므로(2026-12-29) 아래 프롬프트에서 11.17 이상을 정확한 버전으로 설치한다. 11.10보다 낮으면 최소 공개 경과일이, 11.17보다 낮으면 예외 패키지만 푸는 옵션이 무시되어 스킬이 실행을 멈춘다.
 3. Claude Code에서 `/schedule`로 아래 작업을 만든다. cron은 `0 5 * * *`(매일 05:00 UTC). `v0.4.3`은 쓰려는 플러그인 버전 태그로 바꾼다.
 
